@@ -1,0 +1,31 @@
+# CzatAI - zależności (Python 3.12, Windows 11, NVIDIA CUDA)
+# Wersje sprawdzone 2026-10-19 na RTX 3050 Laptop 4 GB, sterownik 610.88.
+# PyTorch z CUDA pochodzi z indeksu pytorch.org - instrukcja w README.md.
+
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
+
+numpy==2.5.4
+transformers==5.20.2
+tokenizers==0.23.3
+safetensors==0.8.0
+accelerate==1.15.0
+bitsandbytes==0.50.2
+huggingface-hub==2.2.0
+
+fastapi==0.149.0
+uvicorn==0.54.0
+psutil==7.2.2
+
+# głos: rozpoznawanie (Parakeet) i czytanie (Chatterbox) w audio.cpp instalowanym z aplikacji (D55, D84);
+# av dekoduje nagranie z przeglądarki (webm/opus) do WAV 16 kHz
+av==18.1.0
+
+# pliki w folderze roboczym rozmowy (6.5.2, D73): PDF; DOCX i ODT czytane biblioteką standardową
+pypdf==6.21.4
+# okno aplikacji (6.5.6, D83): WebView2 przez pythonnet; bez niego - przeglądarka
+pywebview==6.2.1
+markdown-it-py==4.2.0  # eksport rozmowy do HTML (6.5a.3)
+
+# testy
+pytest==9.1.1

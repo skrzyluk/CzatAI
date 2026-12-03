@@ -1,0 +1,245 @@
+{
+  "_opis": "Modele sprawdzone pomiarem na komputerze z RTX 3050 4 GB (plan multimediów, kroki 0 etapów). Lista rośnie z każdym etapem. Ocena (karta / procesor / za duży) liczona przy każdym wyszukiwaniu z profilu sprzętu (D90). Muzyka: karta_gb - pamięć karty do pracy na karcie, ram_gb - RAM do pracy na procesorze, rtf - czas generowania / długość utworu z pomiaru.",
+  "muzyka": [
+    {
+      "id": "ace-step-1.5-turbo",
+      "nazwa": "ACE-Step 1.5 turbo Q8",
+      "opis": "Piosenki z wokalem w ponad 50 językach, także po polsku, albo utwory instrumentalne. Na karcie 4 GB się nie mieści - pracuje na procesorze: 30 s utworu w ok. 2 min (pomiar na i7-13620H).",
+      "repo": "audio-cpp/audio.cpp-gguf",
+      "plik": "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
+      "rodzina": "ace_step",
+      "wokal": true,
+      "karta_gb": 12.6,
+      "procesor": true,
+      "ram_gb": 6,
+      "rtf": {
+        "karta": 0.3,
+        "procesor": 4.2
+      },
+      "opcje_sesji": {
+        "ace_step.mem_saver": true
+      },
+      "pamiec_gb": 5.8,
+      "instalacja": "muzyka",
+      "oryginaly": [
+        "ACE-Step/Ace-Step1.5"
+      ]
+    },
+    {
+      "id": "stable-audio-3-small-music",
+      "nazwa": "Stable Audio 3 Small Music Q8",
+      "opis": "Muzyka instrumentalna z opisu stylu i tempa, bez wokalu. Na karcie bardzo szybko: 30 s utworu w 8,5 s, kolejne utwory w 1-2 s (pomiar na RTX 3050 4 GB).",
+      "repo": "audio-cpp/audio.cpp-gguf",
+      "plik": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+      "rodzina": "stable_audio",
+      "folder": true,
+      "wokal": false,
+      "karta_gb": 2.0,
+      "procesor": true,
+      "ram_gb": 3,
+      "rtf": {
+        "karta": 0.3,
+        "procesor": 13
+      },
+      "pamiec_gb": 1.6,
+      "instalacja": "muzyka",
+      "oryginaly": [
+        "stabilityai/stable-audio-3-small-music"
+      ]
+    },
+    {
+      "id": "ace-step-1.5-base",
+      "nazwa": "ACE-Step 1.5 base Q8",
+      "opis": "Piosenki z wokalem w ponad 50 językach, także po polsku, albo utwory instrumentalne – pełny model (więcej kroków niż turbo, zwykle staranniejszy, ale kilka razy wolniejszy). Na karcie 4 GB się nie mieści.",
+      "repo": "audio-cpp/audio.cpp-gguf",
+      "plik": "ACE-Step1.5-GGUF/base/ace-step-1.5-base-q8_0.gguf",
+      "rodzina": "ace_step",
+      "oryginaly": [
+        "ACE-Step/acestep-v15-base"
+      ],
+      "wokal": true,
+      "karta_gb": 12.6,
+      "procesor": true,
+      "ram_gb": 6,
+      "opcje_sesji": {
+        "ace_step.mem_saver": true
+      },
+      "pamiec_gb": 5.8,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    },
+    {
+      "id": "stable-audio-3-medium",
+      "nazwa": "Stable Audio 3 Medium Q8",
+      "opis": "Muzyka instrumentalna (także dźwięki) z opisu stylu – większy model niż Small Music, wyższa jakość, bez wokalu.",
+      "repo": "audio-cpp/audio.cpp-gguf",
+      "plik": "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
+      "rodzina": "stable_audio",
+      "folder": true,
+      "oryginaly": [
+        "stabilityai/stable-audio-3-medium"
+      ],
+      "wokal": false,
+      "karta_gb": 4.5,
+      "procesor": true,
+      "ram_gb": 6,
+      "pamiec_gb": 3.4,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    },
+    {
+      "id": "yue2-3b",
+      "nazwa": "YuE2 3B Q4",
+      "opis": "Piosenki z tekstem i opisem stylu (głównie po angielsku; długość to górna granica). Pomiar D90 poza aplikacją: 60 s piosenki w ok. 51 s na RTX 3050 4 GB.",
+      "repo": "audio-cpp/Yue2-3B-GGUF",
+      "plik": "yue2-3b-q4_0.gguf",
+      "pliki": [
+        "yue2-vae-f16.gguf",
+        "sidecars/yue2-generation-config.json",
+        "sidecars/yue2-model-config.json",
+        "sidecars/yue2-qwen.tiktoken",
+        "sidecars/yue2-vae-config.json"
+      ],
+      "rodzina": "yue2",
+      "folder": true,
+      "oryginaly": [
+        "m-a-p/YuE2-3B"
+      ],
+      "wokal": true,
+      "karta_gb": 3.2,
+      "procesor": true,
+      "ram_gb": 6,
+      "opcje_sesji": {
+        "yue2.model_gguf": "yue2-3b-q4_0.gguf",
+        "yue2.vae_gguf": "yue2-vae-f16.gguf",
+        "yue2.mem_saver": true,
+        "yue2.vae_tile_frames": 256
+      },
+      "rtf": {
+        "karta": 0.85
+      },
+      "pamiec_gb": 2.8,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    },
+    {
+      "id": "minimax-music3",
+      "nazwa": "MiniMax Music 3 Q4",
+      "opis": "Piosenki z wokalem – tekst piosenki jest wymagany. Duży model (ok. 8 GB): na karcie 4 GB się nie mieści.",
+      "repo": "audio-cpp/MiniMax-Music3-GGUF",
+      "plik": "language_model_q4_0.gguf",
+      "pliki": [
+        "config.json",
+        "config/condition_encoder.json",
+        "config/language_model.json",
+        "config/rvq_depth_decoder.json",
+        "config/transformer.json",
+        "config/vocoder.json",
+        "tokenizer/tokenizer.json",
+        "tokenizer/tokenizer_config.json",
+        "condition_encoder.gguf",
+        "rvq_depth_decoder_q8_0.gguf",
+        "transformer_q4_0.gguf",
+        "vocoder.gguf"
+      ],
+      "rodzina": "minimax_music3",
+      "folder": true,
+      "oryginaly": [
+        "MiniMaxAI/MiniMax-Music3"
+      ],
+      "wokal": true,
+      "tekst_wymagany": true,
+      "karta_gb": 9,
+      "procesor": true,
+      "ram_gb": 8,
+      "pamiec_gb": 8.0,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    },
+    {
+      "id": "magenta-realtime-2-small",
+      "nazwa": "Magenta RealTime 2 Small Q8",
+      "opis": "Muzyka instrumentalna 48 kHz stereo z opisu stylu (np. „disco funk”, „spokojne pianino”). Mały model (230M).",
+      "repo": "audio-cpp/Magenta-RealTime-2-GGUF",
+      "plik": "magenta-rt2-small-q8_0.gguf",
+      "rodzina": "magenta_realtime_2",
+      "oryginaly": [
+        "google/magenta-realtime-2"
+      ],
+      "wokal": false,
+      "karta_gb": 2.0,
+      "procesor": true,
+      "ram_gb": 3,
+      "pamiec_gb": 1.2,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    },
+    {
+      "id": "magenta-realtime-2-base",
+      "nazwa": "Magenta RealTime 2 Base Q8",
+      "opis": "Muzyka instrumentalna 48 kHz stereo z opisu stylu – większy model (2,4B), lepsza jakość niż Small.",
+      "repo": "audio-cpp/Magenta-RealTime-2-GGUF",
+      "plik": "magenta-rt2-base-q8_0.gguf",
+      "rodzina": "magenta_realtime_2",
+      "oryginaly": [
+        "google/magenta-realtime-2"
+      ],
+      "wokal": false,
+      "karta_gb": 4.5,
+      "procesor": true,
+      "ram_gb": 6,
+      "pamiec_gb": 3.4,
+      "sprawdzone": false,
+      "instalacja": "muzyka"
+    }
+  ],
+  "mowa": [
+    {
+      "id": "audio-cpp/audio.cpp-gguf",
+      "nazwa": "Chatterbox Q8",
+      "opis": "Głos z emocjami, mówi po polsku. Pomiar: 3,2–3,9 s na zdanie, szybciej niż czas mówienia; 2,8 GB pamięci karty.",
+      "pamiec_gb": 2.8,
+      "instalacja": "glos"
+    },
+    {
+      "id": "audio-cpp/audio.cpp-gguf",
+      "nazwa": "Supertonic 3 Q8",
+      "opis": "Najszybszy, 10 wbudowanych głosów, bez emocji. Pomiar: zdanie w 1,7 s na procesorze, więc karta zostaje dla modelu czatu.",
+      "pamiec_gb": 0.45,
+      "instalacja": "glos"
+    },
+    {
+      "id": "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF",
+      "nazwa": "Audio8 TTS Realistic 0.6B Q8",
+      "opis": "Naturalna mowa barwą Twoich próbek głosu. Pomiar: zdanie w ok. 3,5 s na karcie; 3,5 GB pamięci karty.",
+      "pamiec_gb": 3.5,
+      "instalacja": "glos"
+    }
+  ],
+  "grafika": [
+    {
+      "id": "stabilityai/sdxl-turbo",
+      "plik": "sd_xl_turbo_1.0_fp16.safetensors",
+      "nazwa": "SDXL-Turbo",
+      "opis": "Najszybszy: 3,8 s na obraz 512 px (4 kroki), 11 s przy 1024 px. Licencja tylko do użytku niekomercyjnego.",
+      "pamiec_gb": 6.5,
+      "instalacja": "grafika"
+    },
+    {
+      "id": "second-state/FLUX.1-schnell-GGUF",
+      "plik": "flux1-schnell-Q4_0.gguf",
+      "nazwa": "FLUX.1-schnell Q4",
+      "opis": "Najlepsza jakość i trzymanie się opisu: 6 s przy 512 px, 25 s przy 1024 px. Wolna licencja (Apache 2.0).",
+      "pamiec_gb": 9.3,
+      "instalacja": "grafika"
+    },
+    {
+      "id": "second-state/stable-diffusion-v1-5-GGUF",
+      "plik": "stable-diffusion-v1-5-pruned-emaonly-Q8_0.gguf",
+      "nazwa": "Stable Diffusion 1.5 Q8",
+      "opis": "Najmniejszy (1,6 GB): 6,5 s na obraz 512 px (20 kroków). Słabiej trzyma się opisu.",
+      "pamiec_gb": 1.6,
+      "instalacja": "grafika"
+    }
+  ]
+}

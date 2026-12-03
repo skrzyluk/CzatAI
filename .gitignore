@@ -1,0 +1,45 @@
+# Pobrane modele (wagi, GGUF, modele głosu) - aplikacja tworzy folder sama
+modele/
+
+# Dane lokalne: baza z rozmowami i ustawieniami (w tym token Hugging Face),
+# karty modeli, silnik llama.cpp, profil sprzętu, pomiary
+dane/
+
+# Sekrety
+.env
+.env.*
+*.pem
+*.key
+
+# Pliki wag, gdyby trafiły poza modele/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+
+# Instalator (6.3.2): program uv, Python i pamięć podręczna; paczki do rozesłania
+uv/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node (testy UI)
+node_modules/
+
+# Lokalne ustawienia, pliki robocze sesji asystenta AI i cache narzędzi
+.claude/
+.impeccable/hook.cache.json
+
+# System / edytor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

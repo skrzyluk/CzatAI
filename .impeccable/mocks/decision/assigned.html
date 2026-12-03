@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>CzatAI – Polska informacja wizualna</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font:16px/1.6 "Atkinson Hyperlegible Next",system-ui,sans-serif;background:#F4F1EA;color:#14213A;display:grid;grid-template-columns:272px 1fr}
+.mono{font-family:"Atkinson Hyperlegible Mono",monospace}
+aside{background:#14213A;color:#E9EEF7;display:flex;flex-direction:column;padding:22px 18px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:21px;letter-spacing:-.01em}
+.logo b{width:34px;height:34px;border-radius:50%;background:#1F6FD1;display:grid;place-items:center;font-size:18px;color:#fff;box-shadow:0 0 0 4px #14213A,0 0 0 6px #1F6FD1}
+.nowa{margin:24px 0 16px;height:44px;border-radius:10px;background:#1F6FD1;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.szukaj{height:40px;border-radius:10px;background:#1C2C48;color:#8EA0BE;padding:0 14px;display:flex;align-items:center;font-size:15px}
+.grupa{margin:22px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.12em;color:#8EA0BE}
+.rozm{padding:9px 12px;border-radius:8px;font-size:15px;color:#C9D3E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rozm.on{background:#22355A;color:#fff;font-weight:500}
+nav{margin-top:auto;border-top:1px solid #2A3D61;padding-top:14px;display:grid;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:#C9D3E5;font-weight:500}
+nav a.on{background:#22355A;color:#fff}
+nav i{width:12px;height:12px;border-radius:50%;border:3px solid #1F6FD1}
+nav a.on i{background:#1F6FD1}
+main{display:grid;grid-template-rows:auto 1fr auto;min-width:0}
+header{background:#FBFAF6;border-bottom:3px solid #14213A;padding:14px 32px 12px;display:grid;grid-template-columns:1fr auto;gap:10px 24px;align-items:center}
+.model{display:flex;align-items:baseline;gap:14px}
+.model h1{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.model span{font-size:14px;color:#4A5A78}
+.wskazniki{display:flex;gap:22px;font-size:14px;color:#4A5A78}
+.wskazniki b{color:#14213A;font-weight:700}
+.linia{grid-column:1/-1;display:flex;align-items:center;position:relative;height:30px}
+.linia:before{content:"";position:absolute;left:8px;right:8px;top:9px;height:6px;border-radius:3px;background:linear-gradient(90deg,#1F6FD1 0 76%,#C9CFDA 76%)}
+.st{position:relative;flex:1;display:flex;flex-direction:column;align-items:flex-start;font-size:13px;font-weight:700;color:#14213A}
+.st:last-child{flex:0}
+.st i{width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid #1F6FD1;margin-bottom:2px}
+.st.teraz i{background:#1F6FD1;box-shadow:0 0 0 4px #CFE0F6}
+.st em{font-style:normal;font-weight:400;color:#4A5A78}
+.st.dalej i{border-color:#C9CFDA}
+.st.dalej{color:#7A879E}
+.rozmowa{overflow:hidden;padding:30px 0 0}
+.kol{width:780px;margin:0 auto}
+.prompt{display:flex;gap:14px;align-items:center;font-size:14px;color:#4A5A78;padding:10px 0 22px;border-bottom:1px dashed #C9CFDA;margin-bottom:26px}
+.prompt b{background:#14213A;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;letter-spacing:.08em}
+.ja{margin-left:auto;width:fit-content;max-width:560px;background:#E3EAF5;border-radius:14px 14px 4px 14px;padding:12px 18px;font-size:17px;margin-bottom:26px}
+.on2{font-size:18px;line-height:1.75}
+.on2 p{margin-bottom:12px}
+.meta{display:flex;gap:18px;align-items:center;font-size:14px;color:#4A5A78;margin-top:6px}
+.meta .tak{display:flex;align-items:center;gap:6px;color:#1E7A48;font-weight:700}
+.meta .tak:before{content:"";width:10px;height:10px;border-radius:50%;background:#1E9E5A}
+.meta button{font:inherit;font-size:14px;border:0;background:none;color:#1F6FD1;font-weight:700}
+footer{padding:16px 0 24px}
+.pole{width:780px;margin:0 auto;background:#fff;border:2px solid #14213A;border-radius:14px;padding:14px 16px 12px}
+.pole p{font-size:17px;color:#7A879E;height:52px}
+.dol{display:flex;align-items:center;gap:14px;font-size:13px;color:#4A5A78}
+.kontekst{flex:1;display:flex;align-items:center;gap:10px}
+.kontekst span{flex:0 0 220px;height:6px;border-radius:3px;background:linear-gradient(90deg,#1F6FD1 0 6%,#E2E6EE 6%)}
+.ib{width:40px;height:40px;border-radius:50%;border:2px solid #14213A;display:grid;place-items:center;font-weight:800}
+.wyslij{width:44px;height:44px;border-radius:50%;background:#1F6FD1;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:800}
+</style></head><body>
+<aside>
+  <div class="logo"><b>C</b>CzatAI</div>
+  <div class="nowa">+ Nowa rozmowa</div>
+  <div class="szukaj">Szukaj w rozmowach</div>
+  <div class="grupa">DZIŚ</div>
+  <div class="rozm on">Wierszyk o Wiśle</div>
+  <div class="rozm">Plan podróży do Gdańska</div>
+  <div class="grupa">WCZORAJ</div>
+  <div class="rozm">Jak działa kwantyzacja?</div>
+  <div class="rozm">Przepis na pierogi ruskie</div>
+  <div class="rozm">Streszczenie umowy najmu</div>
+  <nav><a class="on"><i></i>Czat</a><a><i></i>Modele</a><a><i></i>Ustawienia</a></nav>
+</aside>
+<main>
+  <header>
+    <div class="model"><h1>Bielik-Minitron 7B heretic</h1><span>GGUF Q4_K_M · llama.cpp · kontekst 8 192</span></div>
+    <div class="wskazniki"><span>VRAM <b>3,1 / 4,0 GB</b></span><span>RAM <b>9,8 / 15,7 GB</b></span><span>Szybkość <b class="mono">15,6 tok/s</b></span></div>
+    <div class="linia">
+      <div class="st"><i></i>Pobrano<em>4,2 GB</em></div>
+      <div class="st"><i></i>Zweryfikowano<em class="mono">SHA-256 ✓</em></div>
+      <div class="st"><i></i>Załadowano<em>10 s</em></div>
+      <div class="st teraz"><i></i>Odpowiada<em>107 tokenów</em></div>
+      <div class="st dalej"><i></i>Gotowy</div>
+    </div>
+  </header>
+  <section class="rozmowa"><div class="kol">
+    <div class="prompt"><b>PROMPT</b>Odpowiadaj zawsze w języku polskim.<span style="margin-left:auto;color:#1F6FD1;font-weight:700">Zmień</span></div>
+    <div class="ja">Napisz krótki wierszyk o Wiśle.</div>
+    <div class="on2">
+      <p>Płynie Wisła przez pół Polski,<br>od Baraniej aż po morze,<br>niesie szum tatrzańskich potoków<br>i krakowskie, złote zorze.</p>
+      <p>Mija Warszawę nocą jasną,<br>Toruń w cegle i w piernikach,<br>a gdy w Gdańsku morze zobaczy,<br>szepcze bałtyckim falom: „dzisiaj”.</p>
+      <div class="meta"><span class="tak">Lokalnie · nic nie wyszło z komputera</span><span class="mono">107 tok. · 6,9 s</span><button>Kopiuj</button><button>Ponów</button><button>Przeczytaj</button></div>
+    </div>
+  </div></section>
+  <footer><div class="pole">
+    <p>Napisz wiadomość albo naciśnij Ctrl+M, żeby dyktować…</p>
+    <div class="dol"><div class="kontekst"><span></span>Kontekst: 512 z 8 192 tokenów</div><div class="ib">🎙</div><div class="wyslij">↑</div></div>
+  </div></footer>
+</main>
+</body></html>

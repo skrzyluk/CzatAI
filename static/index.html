@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="pl" data-motyw="ciemny" data-akcent="niebieski">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CzatAI</title>
+<link rel="icon" href="ikona.svg" type="image/svg+xml">
+<script>
+  // motyw przed narysowaniem strony (bez błysku); źródłem prawdy są ustawienia w bazie, to tylko pamięć podręczna
+  try {
+    const w = JSON.parse(localStorage.getItem("czatai.wyglad") || "{}");
+    const jasny = w.motyw === "jasny" || (w.motyw === "systemowy" && matchMedia("(prefers-color-scheme: light)").matches);
+    document.documentElement.dataset.motyw = jasny ? "jasny" : "ciemny";
+    if (w.akcent) document.documentElement.dataset.akcent = w.akcent;
+  } catch { /* brak dostępu do localStorage - zostaje motyw ciemny */ }
+</script>
+<link rel="stylesheet" href="fonts/fonty.css">
+<link rel="stylesheet" href="style.css">
+<link id="hljs-motyw" rel="stylesheet" href="lib/hljs-dark.min.css">
+</head>
+<body>
+<div class="uklad">
+
+<nav id="panel-boczny" class="boczny" aria-label="Nawigacja główna">
+  <div class="logo"><span class="logo-znak" aria-hidden="true"><svg viewBox="0 0 64 64">
+    <circle class="obwod-logo" cx="32" cy="32" r="29.5"/>
+    <g class="platki"><ellipse cx="32" cy="32" rx="24" ry="8.5"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(15 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(30 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(45 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(75 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(90 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(105 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(120 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(135 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(150 32 32)"/><ellipse cx="32" cy="32" rx="24" ry="8.5" transform="rotate(165 32 32)"/></g>
+    <circle class="srodek-logo" cx="32" cy="32" r="9"/>
+    <path class="litery" fill-rule="evenodd" d="M26.6 35.8 29.3 28.3h1.6l2.7 7.5h-1.5l-.7-2h-2.6l-.7 2zM29.2 32.5h1.8l-.9-2.6zM35.6 28.3h1.5v7.5h-1.5z"/></svg></span><span>CzatAI</span></div>
+  <button id="nowa-rozmowa" class="btn btn-p" type="button">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nowa rozmowa
+  </button>
+  <label class="szukaj-rozmow">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span class="sr">Szukaj w rozmowach</span>
+    <input id="szukaj-rozmow" type="search" placeholder="Szukaj w rozmowach">
+  </label>
+  <nav id="lista-rozmow" class="rozmowy" aria-label="Historia rozmów"></nav>
+  <div class="menu">
+    <a class="nav" href="#czat" data-widok="czat">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Czat</a>
+    <a class="nav" href="#modele" data-widok="modele">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Modele<span id="nav-instalacja" class="wkrotce" hidden></span></a>
+    <a class="nav" href="#studio" data-widok="studio">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Studio</a>
+    <a class="nav" href="#ustawienia" data-widok="ustawienia">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ustawienia</a>
+  </div>
+</nav>
+
+<div class="tlo-menu" aria-hidden="true"></div>
+
+<!-- ============ Czat ============ -->
+<main id="widok-czat" class="glowny">
+  <header class="gorny">
+    <button class="btn ib przycisk-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="panel-boczny"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <span class="ikona-modelu" aria-hidden="true">
+      <img id="ikona-modelu-obraz" src="ikona.svg" alt="" hidden><span id="ikona-modelu-monogram" class="monogram" hidden></span>
+      <svg viewBox="0 0 46 46"><circle class="tor" cx="23" cy="23" r="21.8"/><circle class="luk" cx="23" cy="23" r="21.8"/></svg></span>
+    <div class="wybor">
+      <span class="nazwa-wybor">
+        <span id="nazwa-modelu-naglowek" class="nazwa-naglowka" aria-hidden="true">Brak modelu</span>
+        <svg class="i strzalka" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        <label for="wybor-modelu" class="sr">Model</label>
+        <select id="wybor-modelu" class="pole-wyboru"></select>
+      </span>
+      <label for="kwantyzacja" class="sr">Kwantyzacja</label>
+      <select id="kwantyzacja" class="pole-wyboru" title="Kwantyzacja przy ładowaniu">
+        <option value="auto">Automatycznie</option>
+        <option value="4bit">4-bit</option>
+        <option value="8bit">8-bit</option>
+        <option value="brak">Bez kwantyzacji</option>
+      </select>
+      <button id="przycisk-ladowania" class="btn" type="button">Załaduj</button>
+    </div>
+    <span id="stan" class="stan" role="status"><span class="kropka" aria-hidden="true"></span><span id="stan-tekst">Brak modelu</span></span>
+    <div class="dane-modelu">
+    <div class="wskaznik">
+      <span>Szybkość</span><span id="tekst-szybkosc" title="Szybkość ostatniej odpowiedzi w tej rozmowie">–</span>
+    </div>
+    <div class="wskaznik">
+      <span>Kontekst</span><span id="tekst-kontekst" title="Ile tokenów zajmuje rozmowa z ile mieści model">–</span>
+    </div>
+    <div class="wskaznik" id="wskaznik-vram" hidden>
+      <span>Karta</span><span class="miernik" aria-hidden="true"><span id="miernik-vram"></span></span><span id="tekst-vram"></span>
+    </div>
+    <div class="wskaznik">
+      <span>RAM</span><span class="miernik" aria-hidden="true"><span id="miernik-ram" class="szary"></span></span><span id="tekst-ram"></span>
+    </div>
+    </div>
+    <div class="przyciski-naglowka">
+    <label class="sr" for="rodzaj-rozmowy">Rodzaj rozmowy</label>
+    <select id="rodzaj-rozmowy" class="pole-wyboru wybor-rodzaju" title="Rodzaj rozmowy: kim jest rozmówca, jak mówi i jakim głosem czyta (Ustawienia → Rodzaje rozmowy)"></select>
+    <button id="przycisk-faktow" class="btn ib" type="button" aria-label="Co zapamiętać z tej rozmowy?" title="Co zapamiętać z tej rozmowy?" hidden>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+    </button>
+    <button id="przycisk-plikow" class="btn ib przycisk-plikow" type="button" aria-label="Pliki rozmowy" aria-expanded="false" aria-controls="panel-plikow" title="Pliki rozmowy">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button>
+    <button id="przycisk-dziennika" class="btn ib" type="button" aria-label="Dziennik internetu" aria-expanded="false" aria-controls="panel-dziennika" title="Dziennik internetu" hidden>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+    </button>
+    <button id="przycisk-parametrow" class="btn ib" type="button" aria-label="Parametry generowania" aria-expanded="false" aria-controls="panel-parametrow" title="Parametry generowania">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+    </button>
+    </div>
+  </header>
+
+  <div id="ladowanie" class="pasek-ladowania" hidden aria-hidden="true"><span></span></div>
+
+  <div class="czat-uklad">
+  <div class="czat-kolumna">
+  <div id="baner" class="baner" role="alert" hidden></div>
+
+  <div class="pasek-promptu-ramka">
+    <div id="pasek-promptu" class="pasek-promptu">
+      <div class="wiersz-promptu">
+        <span class="etykieta-promptu">Prompt systemowy</span>
+        <span id="tekst-promptu" class="tekst-promptu"></span>
+        <button id="zmien-prompt" class="btn btn-g btn-male" type="button" aria-controls="panel-parametrow">Zmień</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="wiadomosci" class="wiadomosci" aria-label="Wiadomości">
+    <div id="powitanie" class="powitanie">
+      <h1>Witaj w CzatAI</h1>
+      <p>Rozmawiasz z modelem, który działa w całości na tym komputerze. Nic nie trafia do chmury, a aplikacja nie filtruje treści.</p>
+      <p id="powitanie-krok" class="krok"></p>
+      <p><a id="znajdz-pierwszy" class="btn btn-p btn-duzy" href="#modele/szukaj" hidden>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Znajdź pierwszy model</a></p>
+    </div>
+    <div id="lista" class="kolumna" aria-live="polite"></div>
+  </section>
+
+  <form id="formularz" class="formularz">
+    <div class="ramka-pola">
+      <div id="zalaczniki" class="zalaczniki" aria-label="Obrazy i nagrania do wysłania" hidden></div>
+      <label for="pole" class="sr">Wiadomość</label>
+      <textarea id="pole" rows="1" placeholder="Najpierw załaduj model" disabled></textarea>
+      <div class="pasek-pola">
+        <span id="nagrywanie" class="nagrywanie" role="status" hidden>
+          <span class="kropka-nagrywania" aria-hidden="true"></span>
+          <span class="poziom-dzwieku" aria-hidden="true"><span id="poziom-dzwieku"></span></span>
+          <span id="nagrywanie-tekst">Słucham…</span>
+        </span>
+        <span id="podpowiedz-pola" class="podpowiedz">Enter – wyślij · Shift+Enter – nowa linia · Esc – zatrzymaj · Ctrl+M – dyktuj</span>
+        <span class="odstep"></span>
+        <span id="licznik" class="licznik"></span>
+        <input id="plik-obrazu" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <!-- D94: przy modelu, który słyszy dźwięk, obrazy.js dopisuje do accept pliki dźwiękowe -->
+        <button id="dodaj-obraz" class="btn btn-g ib" type="button" aria-label="Dodaj obraz" disabled>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg>
+        </button>
+        <button id="nagraj-wiadomosc" class="btn btn-g ib" type="button" aria-label="Nagraj wiadomość głosową" aria-pressed="false"
+          title="Nagraj wiadomość głosową – model usłyszy nagranie, a nie tekst z dyktowania" hidden>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button id="mikrofon" class="btn btn-g ib" type="button" aria-label="Dyktuj (Ctrl+M)" aria-pressed="false" title="Dyktuj (Ctrl+M)">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button id="rozmowa-glosowa" class="btn btn-g ib" type="button" aria-label="Rozmowa głosowa" aria-pressed="false" title="Rozmowa głosowa: mówisz, pauza wysyła wypowiedź, odpowiedź jest czytana na głos">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5v3M12 8.5v7M15 10.5v3"/></svg>
+        </button>
+        <button id="wyslij" class="btn btn-p ib" type="submit" aria-label="Wyślij" disabled>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <button id="stop" class="btn btn-stop" type="button" hidden>
+          <svg class="i wypelniona" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Stop
+        </button>
+      </div>
+    </div>
+  </form>
+  </div>
+
+  <aside id="panel-parametrow" class="panel-parametrow" aria-labelledby="tytul-parametrow" hidden>
+    <div id="panel-model" class="panel-model">
+      <h2>Model</h2>
+      <label class="tekst-etykiety" for="kwantyzacja">Kwantyzacja przy ładowaniu</label>
+      <div id="panel-model-kontrolki" class="wiersz-panelu"></div>
+      <p class="przypis">Zmienisz ją po wyładowaniu modelu. Modele GGUF mają kwantyzację zapisaną w pliku.</p>
+    </div>
+    <div class="naglowek-panelu">
+      <h2 id="tytul-parametrow">Parametry rozmowy</h2>
+      <button id="zamknij-parametry" class="btn btn-g ib" type="button" aria-label="Zamknij panel parametrów">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="pole-panelu" data-podpowiedz="Gotowe prompty systemowe do szybkiego wyboru. Własny szablon zapiszesz przyciskiem „Zapisz jako szablon” pod polem promptu.">
+      <label class="tekst-etykiety" for="wybor-szablonu">Szablon promptu</label>
+      <div class="wiersz-panelu">
+        <select id="wybor-szablonu" class="pole-wyboru"></select>
+        <button id="usun-szablon" class="btn ib" type="button" aria-label="Usuń wybrany szablon" title="Usuń wybrany szablon">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+      </div>
+    </div>
+    <div class="pole-panelu" data-podpowiedz="Instrukcja dla modelu w tej rozmowie (język, styl, rola). Model widzi ją przed każdą odpowiedzią. Zmiana działa od następnej odpowiedzi i zapisuje się przy rozmowie.">
+      <label class="tekst-etykiety" for="prompt-rozmowy">Prompt systemowy</label>
+      <textarea id="prompt-rozmowy" rows="6" placeholder="Pusty: model dostaje tylko rozmowę i sam wybiera język"></textarea>
+      <div class="wiersz-panelu">
+        <button id="zapisz-szablon" class="btn btn-male" type="button">Zapisz jako szablon</button>
+        <span id="nowy-szablon" class="nowy-szablon" hidden>
+          <label for="nazwa-szablonu" class="sr">Nazwa szablonu</label>
+          <input id="nazwa-szablonu" class="pole-tekstu" placeholder="Nazwa szablonu" maxlength="80">
+          <button id="zapisz-szablon-ok" class="btn btn-p btn-male" type="button">Zapisz</button>
+        </span>
+      </div>
+    </div>
+    <div id="pole-streszczenia" class="pole-panelu" hidden data-podpowiedz="Gdy rozmowa przestaje mieścić się w pamięci modelu, model streszcza jej najstarszą część i dalej widzi streszczenie zamiast tych wiadomości. Historia na ekranie zostaje cała. Poprawka działa od następnej odpowiedzi.">
+      <label class="tekst-etykiety" for="streszczenie-rozmowy">Streszczenie wcześniejszej części</label>
+      <textarea id="streszczenie-rozmowy" rows="6"></textarea>
+      <div class="wiersz-panelu">
+        <span id="opis-streszczenia" class="przypis"></span>
+        <button id="usun-streszczenie" class="btn btn-male" type="button">Usuń</button>
+      </div>
+    </div>
+    <p id="zrodlo-parametrow" class="przypis" hidden></p>
+    <div id="suwaki-rozmowy" class="suwaki"></div>
+    <label class="przelacznik" data-podpowiedz="Model najpierw zapisuje tok myślenia, a dopiero potem odpowiedź. Działa tylko w modelach, które to umieją (np. Qwen3); pozostałe odpowiadają jak zwykle. Odpowiedź przychodzi później, a myślenie zużywa limit długości odpowiedzi. Tok myślenia widać nad odpowiedzią i zapisuje się z rozmową; model nie dostaje go z powrotem."><input type="checkbox" id="rozmowa-myslenie">Myślenie przed odpowiedzią</label>
+    <button id="parametry-domyslne" class="btn btn-male wyrownaj-lewo" type="button">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Przywróć domyślne</button>
+    <p class="przypis">Zmiany dotyczą tej rozmowy i są przy niej zapisywane. Domyślne wartości dla nowych rozmów ustawisz w Ustawieniach.</p>
+  </aside>
+
+  <aside id="panel-dziennika" class="panel-parametrow panel-dziennika" aria-labelledby="tytul-dziennika" hidden>
+    <div class="naglowek-panelu">
+      <h2 id="tytul-dziennika">Dziennik internetu</h2>
+      <button id="zamknij-dziennik" class="btn btn-g ib" type="button" aria-label="Zamknij dziennik internetu">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p id="licznik-dziennika" class="przypis licznik-dziennika"></p>
+    <div id="lista-dziennika" class="lista-dziennika"></div>
+  </aside>
+
+  <aside id="panel-plikow" class="panel-parametrow panel-dziennika panel-plikow" aria-labelledby="tytul-plikow" hidden>
+    <div class="naglowek-panelu">
+      <h2 id="tytul-plikow">Pliki rozmowy</h2>
+      <button id="zamknij-pliki" class="btn btn-g ib" type="button" aria-label="Zamknij pliki rozmowy">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p class="przypis">Model czyta pliki TXT, MD, DOCX, ODT, PDF, RTF, arkusze XLSX, ODS i CSV, strony HTML oraz JSON, XML i LOG z folderu wybranego dla tej rozmowy i odpowiada na ich podstawie. Pliki nie opuszczają komputera.</p>
+    <div class="wiersz-folderu">
+      <span id="folder-plikow" class="folder-plikow">Nie wybrano folderu</span>
+      <button id="wybierz-folder" class="btn btn-male" type="button">Wybierz…</button>
+    </div>
+    <label class="przelacznik-plikow"><input id="korzystaj-z-plikow" type="checkbox" disabled> Korzystaj z plików w tej rozmowie</label>
+    <ul id="lista-plikow" class="lista-plikow" aria-label="Pliki w folderze"></ul>
+    <p id="opis-plikow" class="przypis" hidden></p>
+    <div id="znaczenie-plikow" class="wiersz-znaczenia" role="status" hidden data-podpowiedz="Wyszukiwanie po znaczeniu znajduje fragmenty, które mówią o tym samym innymi słowami (np. „wyprowadzam się” i „wypowiedzenie najmu”). Model bge-m3 liczy na procesorze, więc karta zostaje dla modelu czatu. Każdy fragment liczy się raz i trafia do indeksu na dysku; do końca indeksowania pliki dobierane są po słowach.">
+      <span id="znaczenie-opis" class="przypis"></span>
+      <button id="znaczenie-instaluj" class="btn btn-male" type="button" hidden>Zainstaluj</button>
+    </div>
+    <div class="wiersz-panelu">
+      <button id="odswiez-pliki" class="btn btn-male" type="button" disabled>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Odśwież</button>
+      <button id="otworz-folder-plikow" class="btn btn-male" type="button" disabled>Otwórz w Eksploratorze</button>
+    </div>
+  </aside>
+  </div>
+</main>
+
+<!-- ============ Modele ============ -->
+<main id="widok-modele" class="glowny" hidden>
+  <header class="naglowek-modele">
+    <button class="btn ib przycisk-menu przycisk-menu-widoku" type="button" aria-label="Menu" aria-expanded="false" aria-controls="panel-boczny"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1>Modele</h1>
+    <div id="pasek-sprzetu" class="pasek-sprzetu" role="status" data-podpowiedz="Profil sprzętu wykryty przy pierwszym uruchomieniu. „Dla modeli” to pamięć karty bez części zajętej przez system; „na offload” - RAM, który może przejąć część modelu. Na tym opierają się oceny dopasowania.">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+      <span id="opis-sprzetu">Odczytuję profil sprzętu…</span>
+      <button id="sprawdz-sprzet" class="btn btn-g btn-male" type="button">Sprawdź ponownie</button>
+    </div>
+    <div class="zakladki" role="tablist" aria-label="Modele">
+      <a class="zakladka" role="tab" id="zakladka-zainstalowane" href="#modele" aria-controls="panel-zainstalowane">Zainstalowane (<span id="liczba-modeli">0</span>)</a>
+      <a class="zakladka" role="tab" id="zakladka-szukaj" href="#modele/szukaj" aria-controls="panel-szukaj">Szukaj</a>
+    </div>
+  </header>
+
+  <div class="przewijany">
+    <section id="panel-zainstalowane" class="panel" role="tabpanel" aria-labelledby="zakladka-zainstalowane">
+      <div class="podsumowanie">
+        <span>Zajęte przez modele: <strong id="zajete">–</strong></span>
+        <span>Wolne na dysku: <strong id="wolne">–</strong></span>
+        <span id="aktualizacje-sprawdzono" hidden></span>
+        <span class="odstep"></span>
+        <button id="otworz-folder" class="btn btn-male" type="button">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Otwórz folder modeli</button>
+      </div>
+      <div id="tabela-ramka" class="tabela-ramka">
+        <table class="tabela">
+          <thead><tr><th scope="col">Model</th><th scope="col">Param.</th><th scope="col">Rozmiar</th><th scope="col">Szybkość</th><th scope="col">Licencja</th><th scope="col">Zainstalowano</th><th scope="col">Status</th><th scope="col" class="w-prawo">Akcje</th></tr></thead>
+          <tbody id="tabela-modeli"></tbody>
+        </table>
+      </div>
+      <div id="brak-modeli" class="pusto-duze" hidden>
+        <p>Nie masz jeszcze zainstalowanych modeli.</p>
+        <a class="btn btn-p" href="#modele/szukaj">Znajdź pierwszy model</a>
+      </div>
+    </section>
+
+    <section id="panel-szukaj" class="panel" role="tabpanel" aria-labelledby="zakladka-szukaj" hidden>
+      <div class="wiersz-zrodla" data-podpowiedz="Serwis, w którym aplikacja szuka modeli i z którego je instaluje. Hugging Face to największy zbiór modeli. ModelScope (Alibaba) ma kopie modeli, które na Hugging Face wymagają konta i akceptacji licencji, oraz modele publikowane głównie w Chinach. Civitai to serwis społeczności z modelami graficznymi (dostępny przy zadaniu Grafika). Pliki ze wszystkich źródeł są sprawdzane sumami SHA-256.">
+        <span id="et-zrodlo">Źródło</span>
+        <div class="segmenty" role="radiogroup" aria-labelledby="et-zrodlo">
+          <label><input type="radio" name="zrodlo" value="hf" checked>Hugging Face</label>
+          <label><input type="radio" name="zrodlo" value="modelscope">ModelScope</label>
+          <label><input type="radio" name="zrodlo" value="civitai" disabled>Civitai</label>
+        </div>
+      </div>
+      <div class="wiersz-zrodla" data-podpowiedz="Do czego ma służyć model. Czat – modele, które CzatAI uruchamia. Grafika, mowa, muzyka i wideo – na razie tylko do przeglądania: aplikacja nie ma jeszcze dla nich silnika (plan multimediów). Dopasowanie do komputera jest liczone z rozmiaru plików modelu.">
+        <span id="et-zadanie">Zadanie</span>
+        <div id="zadanie-wybor" class="segmenty" role="radiogroup" aria-labelledby="et-zadanie">
+          <label><input type="radio" name="zadanie" value="czat" checked>Czat</label>
+          <label><input type="radio" name="zadanie" value="grafika">Grafika</label>
+          <label><input type="radio" name="zadanie" value="mowa">Mowa</label>
+          <label><input type="radio" name="zadanie" value="muzyka">Muzyka i dźwięki</label>
+          <label><input type="radio" name="zadanie" value="wideo">Wideo</label>
+        </div>
+      </div>
+      <p id="opis-modelscope" class="przypis opis-zrodla" hidden>ModelScope (Alibaba): kopie (lustra) modeli, które na Hugging Face wymagają konta i akceptacji licencji (np. Bielik v3, Llama, Gemma), oraz modele publikowane głównie w Chinach, gdzie Hugging Face jest zablokowany od 2023 r. Konta na ModelScope to zwykle lustra, a nie autorzy modeli, dlatego aplikacja porównuje pliki z oryginałem na Hugging Face. Licencja autora obowiązuje tak samo jak przy pobraniu z Hugging Face.</p>
+      <p id="opis-civitai" class="przypis opis-zrodla" hidden>Civitai: modele graficzne tworzone przez społeczność (style, postacie, pochodne SD 1.5, SDXL, Pony, Illustrious, FLUX). Wyniki obejmują wszystkie treści, także NSFW. Instalowane są tylko pliki safetensors i GGUF, sprawdzane sumą SHA-256; rodzaj modelu aplikacja rozpoznaje z nagłówka pliku. Licencję ustala autor na stronie modelu. LoRA z Civitai dodasz w Studio, w oknie „Dodaj LoRA”.</p>
+      <form id="form-szukaj" class="form-szukaj" role="search">
+        <label class="pole-szukaj" data-podpowiedz="Fragment nazwy modelu, np. qwen, bielik, gemma 4b. Wszystkie wpisane słowa muszą wystąpić w nazwie repozytorium. Puste pole pokazuje najpopularniejsze modele spełniające filtry.">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="sr">Szukaj modeli</span>
+          <input id="fraza" type="search" placeholder="np. qwen, llama, gemma 4b">
+        </label>
+        <label class="etykieta-wyboru" data-podpowiedz="Kolejność wyników. Najczęściej pobierane - popularne, sprawdzone modele. Najwięcej polubień - cenione przez społeczność. Najnowsze - według daty wydania. Ostatnio zaktualizowane - według ostatniej zmiany w repozytorium (także starsze modele z poprawionym opisem).">Sortuj
+          <select id="sortuj" class="pole-wyboru"><option value="pobrania">Najczęściej pobierane</option><option value="polubienia">Najwięcej polubień</option><option value="najnowsze">Najnowsze</option><option value="data">Ostatnio zaktualizowane</option></select></label>
+        <label class="etykieta-wyboru" data-podpowiedz="Największa liczba parametrów modelu (B = miliardy). Więcej parametrów to zwykle lepsze odpowiedzi, ale też więcej pamięci. Na karcie 4 GB płynnie działają modele do ok. 4 B w 4-bit.">Rozmiar
+          <select id="rozmiar" class="pole-wyboru"><option value="2">do 2 B</option><option value="4">do 4 B</option><option value="8" selected>do 8 B</option><option value="16">do 16 B</option><option value="">dowolny</option></select></label>
+        <button class="btn btn-p" type="submit">Szukaj</button>
+      </form>
+      <div class="filtry">
+        <label class="przelacznik" data-podpowiedz="Tylko modele z usuniętymi odmowami - w nazwie lub tagach mają słowa abliterated, uncensored, heretic albo unfiltered. To heurystyka: Hugging Face nie ma oficjalnego oznaczenia takich modeli."><input type="checkbox" id="f-bez-cenzury" checked>
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Tylko bez odmów</label>
+        <label class="przelacznik" data-podpowiedz="Tylko modele deklarujące język polski oraz rodziny Bielik i PLLuM. Uwaga: wiele modeli wielojęzycznych (np. Qwen, Gemma) też pisze po polsku, choć tego nie deklaruje - ten filtr je ukryje."><input type="checkbox" id="f-polski">Tylko z polskim</label>
+        <label class="przelacznik" data-podpowiedz="Tylko licencje bez ograniczeń użycia (Apache 2.0, MIT, BSD, GPL i podobne). Ukrywa m.in. modele Llama i Gemma oraz ich pochodne, których licencje ograniczają zastosowania."><input type="checkbox" id="f-wolne">Tylko wolne licencje</label>
+        <label class="przelacznik" data-podpowiedz="Modele bazowe („base”) nie prowadzą rozmowy - tylko dopisują ciąg dalszy tekstu. Do czatu potrzebny jest model instruct/chat. Rozpoznawane po nazwie i szablonie czatu."><input type="checkbox" id="f-ukryj-bazowe" checked>Ukryj modele bazowe</label>
+        <label id="f-gated-etykieta" class="przelacznik" data-podpowiedz="Modele „gated” wymagają zalogowania na Hugging Face, akceptacji warunków autora i tokenu w Ustawieniach. Autor widzi, kto je pobrał. Po pobraniu działają tak samo lokalnie."><input type="checkbox" id="f-gated">Pokaż modele gated</label>
+        <label class="przelacznik" data-podpowiedz="Pokazuje także modele w formatach, których CzatAI nie uruchomi: MLX (komputery Apple), ONNX oraz adaptery LoRA. Są widoczne z plakietką, bez przycisku Zainstaluj."><input type="checkbox" id="f-bez-safetensors">Pokaż nieobsługiwane formaty</label>
+        <label class="przelacznik" data-podpowiedz="Pokazuje modele w formacie GGUF, uruchamiane silnikiem llama.cpp (Ustawienia → Silnik GGUF). Na słabszych kartach to zwykle najszybsza droga: część modelu działa w RAM, a pamięć rozmowy jest kompresowana. Instalowany jest jeden plik kwantyzacji dobrany do tego komputera."><input type="checkbox" id="f-gguf" checked>Pokaż modele GGUF</label>
+        <label class="przelacznik" data-podpowiedz="Tylko modele już skwantowane: GGUF oraz gotowe wagi 4/8-bit (np. bnb-4bit, AWQ, GPTQ). Zajmują 2-4× mniej pamięci, więc na słabszej karcie działają znacznie szybciej, kosztem lekkiego spadku jakości. Formaty, których ten komputer nie uruchomi (np. GPTQ, AWQ, NVFP4), są ukryte - widać je po włączeniu „Pokaż nieobsługiwane formaty”, z przyczyną na plakietce."><input type="checkbox" id="f-skwantowane">Tylko skwantowane</label>
+      </div>
+      <div class="filtry">
+        <label class="etykieta-wyboru" data-podpowiedz="Ocena dla tego komputera (profil sprzętu w nagłówku). Mieści się w VRAM - działa płynnie na karcie. Płynnie, część w RAM - model GGUF, który silnik llama.cpp dzieli między kartę i RAM bez dużej utraty szybkości. Wymaga offloadu - duża część modelu w RAM, wyraźnie wolniej. Za duży - nie uruchomi się sensownie.">Dopasowanie
+          <select id="f-dopasowanie" class="pole-wyboru"><option value="wszystkie">Wszystkie rozmiary</option><option value="bez_za_duzych">Bez za dużych</option><option value="vram">Tylko działające płynnie</option></select></label>
+        <label class="etykieta-wyboru" data-podpowiedz="Architektura modelu, rozpoznawana z jego konfiguracji: Qwen, Llama, Gemma, Mistral, Phi i inne. Bielik i PLLuM to rodziny tworzone dla języka polskiego. Pochodne (np. abliterated) należą do rodziny modelu bazowego.">Rodzina
+          <select id="f-rodzina" class="pole-wyboru"><option value="">Wszystkie</option><option>Qwen</option><option>Llama</option><option>Gemma</option><option>Mistral</option><option>Phi</option><option>DeepSeek</option><option>Granite</option><option>SmolLM</option><option>LFM</option><option>Falcon</option><option>Bielik</option><option>PLLuM</option></select></label>
+        <label class="etykieta-wyboru" data-podpowiedz="Najdłuższa rozmowa (w tokenach), jaką model potrafi obsłużyć - deklaracja autora. 8k to ok. 6 tys. słów. Na karcie 4 GB i tak obowiązuje limit z Ustawień, bo długi kontekst zajmuje dużo pamięci.">Kontekst
+          <select id="f-kontekst" class="pole-wyboru"><option value="">Dowolny</option><option value="8192">co najmniej 8k</option><option value="32768">co najmniej 32k</option><option value="131072">co najmniej 128k</option></select></label>
+        <span class="odstep"></span>
+        <span id="status-szukania" class="status-szukania" role="status"></span>
+      </div>
+      <section id="polecane" class="polecane" aria-labelledby="polecane-tytul" hidden>
+        <h2 id="polecane-tytul" class="podtytul-ustawien">Polecane dla tego komputera</h2>
+        <p class="przypis">Czasy zmierzone na RTX 3050 4 GB. Ocena (karta, procesor, za duży) liczona dla profilu tego komputera – po „Sprawdź ponownie” od razu nowa.</p>
+        <ul id="polecane-lista" class="polecane-lista"></ul>
+      </section>
+      <div id="wyniki" class="lista-wynikow" aria-live="polite"></div>
+      <div class="wiecej-ramka"><button id="pokaz-wiecej" class="btn" type="button" hidden>Pokaż więcej</button></div>
+    </section>
+  </div>
+
+  <div id="pasek-instalacji" class="karta-instalacji" hidden>
+    <div class="wiersz-instalacji">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+      <strong id="instalacja-tytul"></strong>
+      <span id="instalacja-opis" class="opis-instalacji"></span>
+      <span class="odstep"></span>
+      <button id="instalacja-anuluj" class="btn btn-male" type="button">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Anuluj</button>
+      <button id="instalacja-zamknij" class="btn btn-g btn-male ib" type="button" aria-label="Zamknij komunikat" hidden>
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="postep" role="progressbar" aria-label="Postęp instalacji" aria-valuemin="0" aria-valuemax="100"><span id="instalacja-pasek"></span></div>
+    <span id="instalacja-uwaga" class="uwaga-instalacji"></span>
+  </div>
+</main>
+
+<!-- ============ Ustawienia ============ -->
+<main id="widok-studio" class="glowny" hidden>
+  <header class="naglowek-modele naglowek-studio">
+    <button class="btn ib przycisk-menu przycisk-menu-widoku" type="button" aria-label="Menu" aria-expanded="false" aria-controls="panel-boczny"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1>Studio</h1>
+    <div id="studio-rodzaj" class="segmenty studio-rodzaj" role="radiogroup" aria-label="Co tworzysz">
+      <label><input type="radio" name="studio-rodzaj" value="obraz" checked>Obraz</label>
+      <label><input type="radio" name="studio-rodzaj" value="dzwiek">Dźwięk</label>
+    </div>
+  </header>
+  <div id="studio-obraz" class="studio">
+    <form id="studio-form" class="studio-form" autocomplete="off">
+      <p id="studio-brak" class="przypis" hidden>Nie ma jeszcze modeli graficznych. Znajdziesz je w <a href="#modele/szukaj">Modele → Szukaj</a> po wybraniu zadania „Grafika”.</p>
+      <label class="pole-studio" data-podpowiedz="Zainstalowany model graficzny. Zmiana modelu ustawia zalecane dla niego kroki, CFG i rozmiar. Pierwszy obraz po wyborze modelu trwa dłużej (wczytanie wag na kartę).">
+        <span>Model</span><select id="studio-model" class="pole-wyboru"></select></label>
+      <div id="studio-lory" class="studio-lory" data-podpowiedz="LoRA to mały dodatek do modelu, który zmienia styl albo uczy go postaci czy przedmiotu. Działają tylko LoRA do tego samego rodzaju modelu. Naraz najwyżej 3; siła 0,6-1 zwykle wystarcza, większa psuje obraz.">
+        <span class="tekst-etykiety">LoRA</span>
+        <ul id="studio-lory-lista" class="studio-lory-lista"></ul>
+        <button id="studio-dodaj-lora" class="btn btn-male" type="button">+ Dodaj LoRA</button>
+      </div>
+      <label class="pole-studio" data-podpowiedz="Co ma przedstawiać obraz. Większość modeli najlepiej rozumie opisy po angielsku: kto lub co, gdzie, oświetlenie, styl (np. photograph, oil painting).">
+        <span>Opis</span><textarea id="studio-opis" class="pole-tekstu" rows="4" maxlength="4000" required placeholder="np. a red fox in a snowy forest at sunrise, photograph"></textarea></label>
+      <label class="pole-studio" data-podpowiedz="Czego ma nie być na obrazie (np. blurry, text, watermark). Modele z CFG równym 1 (turbo, FLUX) ignorują opis negatywny.">
+        <span>Opis negatywny</span><textarea id="studio-negatyw" class="pole-tekstu" rows="2" maxlength="2000" placeholder="np. blurry, text, watermark"></textarea></label>
+      <div id="studio-wejscie" class="studio-wejscie" hidden>
+        <span id="studio-wejscie-obraz" class="studio-wejscie-obraz"></span>
+        <label class="pole-studio" data-podpowiedz="Jak bardzo zmienić obraz wejściowy: mało - zostaje podobny, dużo - model rysuje prawie od nowa."><span>Siła zmiany <output id="studio-sila-wartosc">0,60</output></span>
+          <input id="studio-sila" type="range" min="0.05" max="1" step="0.05" value="0.6"></label>
+        <button id="studio-wejscie-usun" class="btn btn-male" type="button">Bez obrazu wejściowego</button>
+      </div>
+      <div class="studio-siatka">
+        <label class="pole-studio" data-podpowiedz="Szerokość × wysokość w pikselach. Większy obraz trwa dłużej i potrzebuje więcej pamięci; modele SD 1.5 rysują najlepiej przy 512, nowsze przy 1024.">
+          <span>Rozmiar</span><select id="studio-rozmiar" class="pole-wyboru">
+            <option value="512x512">512 × 512</option><option value="768x768">768 × 768</option><option value="1024x1024">1024 × 1024</option>
+            <option value="768x1024">768 × 1024 (pion)</option><option value="1024x768">1024 × 768 (poziom)</option></select></label>
+        <label class="pole-studio" data-podpowiedz="Liczba kroków odszumiania. Modele turbo i FLUX schnell potrzebują 4-8, zwykłe 20-30. Więcej kroków to dłużej, zwykle bez dużej różnicy."><span>Kroki</span><input id="studio-kroki" class="pole-tekstu" type="number" min="1" max="150"></label>
+        <label class="pole-studio" data-podpowiedz="CFG: jak ściśle trzymać się opisu. Zwykle 5-8; modele turbo i FLUX - 1."><span>CFG</span><input id="studio-cfg" class="pole-tekstu" type="number" min="0" max="30" step="0.5"></label>
+        <label class="pole-studio" data-podpowiedz="Ile obrazów wygenerować naraz (każdy z kolejnym ziarnem)."><span>Obrazów</span><input id="studio-liczba" class="pole-tekstu" type="number" min="1" max="4" value="1"></label>
+        <label class="pole-studio" data-podpowiedz="Liczba, od której zaczyna się losowanie obrazu. Puste - losowe. To samo ziarno, model i opis dają ten sam obraz."><span>Ziarno</span><input id="studio-ziarno" class="pole-tekstu" type="number" min="0" placeholder="losowe"></label>
+      </div>
+      <button id="studio-generuj" class="btn btn-p" type="submit">Generuj</button>
+      <p id="studio-karta" class="przypis" role="status"></p>
+    </form>
+    <section class="studio-galeria" aria-labelledby="studio-galeria-tytul">
+      <h2 id="studio-galeria-tytul" class="podtytul-ustawien">Galeria</h2>
+      <div id="studio-siatka" class="studio-miniatury" aria-live="polite"></div>
+      <p id="studio-pusto" class="przypis" hidden>Tu pojawią się wygenerowane obrazy.</p>
+    </section>
+  </div>
+  <div id="studio-dzwiek" class="studio" hidden>
+    <form id="muzyka-form" class="studio-form" autocomplete="off">
+      <p id="muzyka-brak" class="przypis" hidden>Nie ma jeszcze modeli muzyki. Znajdziesz je w <a href="#modele/szukaj">Modele → Szukaj</a> po wybraniu zadania „Muzyka i dźwięki” (Polecane dla tego komputera).</p>
+      <label class="pole-studio" data-podpowiedz="Zainstalowany model muzyki. ACE-Step tworzy piosenki z wokalem (także po polsku) albo utwory instrumentalne; Stable Audio tylko muzykę instrumentalną, ale dużo szybciej.">
+        <span>Model</span><select id="muzyka-model" class="pole-wyboru"></select></label>
+      <label class="pole-studio" data-podpowiedz="Styl utworu: gatunek, instrumenty, nastrój, tempo, rodzaj wokalu, np. „polski pop, gitara akustyczna, ciepły kobiecy wokal, 100 BPM”.">
+        <span>Styl i opis</span><textarea id="muzyka-opis" class="pole-tekstu" rows="3" maxlength="2000" required placeholder="np. polski pop, gitara akustyczna, ciepły kobiecy wokal"></textarea></label>
+      <label id="muzyka-tekst-etykieta" class="pole-studio" data-podpowiedz="Słowa piosenki. Części oznacz w nawiasach, np. [Verse] i [Chorus]. Puste pole - utwór instrumentalny.">
+        <span>Tekst piosenki <span class="dopisek">(puste – instrumentalny)</span></span><textarea id="muzyka-tekst" class="pole-tekstu" rows="6" maxlength="4000" placeholder="[Verse]&#10;Światło poranka puka do okna…&#10;[Chorus]&#10;…"></textarea></label>
+      <div class="studio-siatka">
+        <label class="pole-studio" data-podpowiedz="Długość utworu. Dłuższy utwór tworzy się proporcjonalnie dłużej (szacunek pod przyciskiem)."><span>Długość</span>
+          <select id="muzyka-dlugosc" class="pole-wyboru"><option value="10">10 s</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="60">1 min</option><option value="120">2 min</option></select></label>
+        <label class="pole-studio" data-podpowiedz="Liczba, od której zaczyna się losowanie. Puste - losowe. To samo ziarno, model i opis dają ten sam utwór."><span>Ziarno</span><input id="muzyka-ziarno" class="pole-tekstu" type="number" min="0" placeholder="losowe"></label>
+      </div>
+      <button id="muzyka-generuj" class="btn btn-p" type="submit">Generuj</button>
+      <p id="muzyka-stan" class="przypis" role="status"></p>
+    </form>
+    <section class="studio-galeria" aria-labelledby="muzyka-galeria-tytul">
+      <h2 id="muzyka-galeria-tytul" class="podtytul-ustawien">Utwory</h2>
+      <ul id="muzyka-lista" class="muzyka-lista" aria-live="polite"></ul>
+      <p id="muzyka-pusto" class="przypis" hidden>Tu pojawią się utwory.</p>
+    </section>
+  </div>
+</main>
+
+<main id="widok-ustawienia" class="glowny" hidden>
+  <div class="przewijany">
+  <div class="ustawienia">
+    <div class="naglowek-ustawien">
+    <button class="btn ib przycisk-menu przycisk-menu-widoku" type="button" aria-label="Menu" aria-expanded="false" aria-controls="panel-boczny"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <h1>Ustawienia</h1>
+      <span id="status-ustawien" class="status-ustawien" role="status" aria-live="polite"></span>
+    </div>
+
+    <section class="karta-ustawien" aria-labelledby="u-modele">
+      <h2 id="u-modele">Przechowywanie modeli</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Folder, w którym zapisywane są pobrane modele (czatu i głosowe). Po zmianie modele z poprzedniego folderu przestaną być widoczne, ale ich pliki zostaną na dysku. Podaj pełną ścieżkę, np. D:\Modele.">
+        <label class="etykieta-ustawien" for="folder-modeli">Folder modeli</label>
+        <input id="folder-modeli" class="pole-tekstu rozciagnij" spellcheck="false">
+        <button id="zapisz-folder" class="btn" type="button">Zapisz</button>
+      </div>
+      <p class="przypis">Po zmianie folderu modele zainstalowane w poprzednim przestaną być widoczne (pliki zostają na dysku). <span id="miejsce-modeli"></span></p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-token">
+      <h2 id="u-token">Token Hugging Face <span class="dopisek">(opcjonalny)</span></h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Token Hugging Face zapisany w aplikacji (pokazujemy tylko jego początek i koniec). „Sprawdź” pyta HF, do jakiego konta należy i czy działa. „Usuń” kasuje go z aplikacji.">
+        <span class="etykieta-ustawien">Zapisany token</span>
+        <span id="maska-tokenu" class="maska-tokenu"></span>
+        <span class="grupa-przyciskow">
+        <button id="sprawdz-token" class="btn" type="button">Sprawdź</button>
+        <button id="usun-token" class="btn btn-odinstaluj" type="button">Usuń</button>
+        </span>
+      </div>
+      <div class="wiersz-ustawien" data-podpowiedz="Token utworzysz na huggingface.co: Settings → Access Tokens → New token (wystarczy typ Read). Potrzebny tylko do modeli gated - wyszukiwanie i pozostałe modele działają anonimowo, bez tokenu.">
+        <label class="etykieta-ustawien" for="nowy-token">Nowy token</label>
+        <input id="nowy-token" class="pole-tekstu rozciagnij" type="password" autocomplete="off" spellcheck="false" placeholder="hf_…">
+        <button id="zapisz-token" class="btn" type="button">Zapisz</button>
+      </div>
+      <p class="przypis">Potrzebny tylko do modeli gated (wymagających akceptacji licencji na stronie modelu). Aplikacja dołącza go wyłącznie przy szczegółach i instalacji takich modeli; wyszukiwanie zostaje anonimowe. Token jest zapisany lokalnie, zaszyfrowany kluczem Twojego konta Windows, i nigdy nie trafia do przeglądarki w całości.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-civitai">
+      <h2 id="u-civitai">Klucz API Civitai <span class="dopisek">(opcjonalny)</span></h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Klucz API Civitai zapisany w aplikacji (pokazujemy tylko jego początek i koniec). „Sprawdź” pyta Civitai, do jakiego konta należy i czy działa. „Usuń” kasuje go z aplikacji.">
+        <span class="etykieta-ustawien">Zapisany klucz</span>
+        <span id="maska-civitai" class="maska-tokenu"></span>
+        <span class="grupa-przyciskow">
+        <button id="sprawdz-civitai" class="btn" type="button">Sprawdź</button>
+        <button id="usun-civitai" class="btn btn-odinstaluj" type="button">Usuń</button>
+        </span>
+      </div>
+      <div class="wiersz-ustawien" data-podpowiedz="Klucz utworzysz na civitai.com: Account settings → API Keys → Add API key. Potrzebny tylko do modeli, których autor wymaga zalogowania (np. wczesny dostęp) - wyszukiwanie i pozostałe modele działają bez klucza.">
+        <label class="etykieta-ustawien" for="nowy-civitai">Nowy klucz</label>
+        <input id="nowy-civitai" class="pole-tekstu rozciagnij" type="password" autocomplete="off" spellcheck="false">
+        <button id="zapisz-civitai" class="btn" type="button">Zapisz</button>
+      </div>
+      <p class="przypis">Potrzebny tylko do modeli wymagających zalogowania. Wysyłany wyłącznie do civitai.com (nie do serwera plików, na który Civitai przekierowuje pobieranie). Klucz jest zapisany lokalnie, zaszyfrowany kluczem Twojego konta Windows, i nigdy nie trafia do przeglądarki w całości.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-ladowanie">
+      <h2 id="u-ladowanie">Ładowanie modelu</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Jak bardzo „ścisnąć” model przy ładowaniu. Automatycznie - pełna precyzja, gdy model się mieści, w przeciwnym razie 4-bit. 4-bit - ok. 4× mniej pamięci, minimalnie gorsza jakość, musi zmieścić się w całości na karcie. 8-bit - ok. 2× mniej. Bez kwantyzacji - najlepsza jakość, najwięcej pamięci.">
+        <span class="etykieta-ustawien" id="et-kwantyzacja">Domyślna kwantyzacja</span>
+        <div class="segmenty" role="radiogroup" aria-labelledby="et-kwantyzacja" data-ustawienie="kwantyzacja">
+          <label><input type="radio" name="u-kwantyzacja" value="auto">Automatycznie</label>
+          <label><input type="radio" name="u-kwantyzacja" value="4bit">4-bit</label>
+          <label><input type="radio" name="u-kwantyzacja" value="8bit">8-bit</label>
+          <label><input type="radio" name="u-kwantyzacja" value="brak">Bez kwantyzacji</label>
+        </div>
+      </div>
+      <p class="przypis">Automatycznie: pełna precyzja (FP16), gdy model mieści się w wolnej pamięci karty, bo działa wtedy szybciej; w przeciwnym razie 4-bit.</p>
+      <div class="wiersz-ustawien" data-podpowiedz="Ile tokenów rozmowy model „pamięta” naraz (prompt systemowy + wiadomości + odpowiedź). Dłuższy kontekst zajmuje więcej pamięci karty. Gdy rozmowa się nie mieści, najstarsze wiadomości są pomijane.">
+        <label class="etykieta-ustawien" for="max-kontekst">Maks. długość kontekstu</label>
+        <select id="max-kontekst" class="pole-wyboru">
+          <option value="2048">2 048 tokenów</option><option value="4096">4 096 tokenów</option>
+          <option value="8192">8 192 tokenów</option><option value="16384">16 384 tokenów</option>
+          <option value="32768">32 768 tokenów</option></select>
+      </div>
+      <p class="przypis">Nie więcej, niż obsługuje model. Dłuższy kontekst zużywa więcej pamięci karty. Zmiana działa od następnego załadowania modelu.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-domyslne">
+      <h2 id="u-domyslne">Domyślne dla nowych rozmów</h2>
+      <div class="pole-panelu" data-podpowiedz="Prompt systemowy to instrukcja, którą model dostaje na początku każdej rozmowy (np. język, styl, rola). Ten tekst trafia do nowych rozmów - w każdej rozmowie możesz go zmienić w panelu ⚙. Pusty: model dostaje tylko rozmowę.">
+        <label class="tekst-etykiety" for="domyslny-prompt">Prompt systemowy</label>
+        <textarea id="domyslny-prompt" rows="3"></textarea>
+      </div>
+      <div id="suwaki-domyslne" class="suwaki suwaki-szerokie"></div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Model najpierw zapisuje tok myślenia, a dopiero potem odpowiedź. Działa tylko w modelach, które to umieją (np. Qwen3); pozostałe odpowiadają jak zwykle. Odpowiedź przychodzi później, a myślenie zużywa limit długości odpowiedzi. Tok myślenia widać nad odpowiedzią i zapisuje się z rozmową; model nie dostaje go z powrotem."><input type="checkbox" id="domyslne-myslenie">Myślenie przed odpowiedzią</label>
+      </div>
+      <div class="wiersz-ustawien" data-podpowiedz="Przywraca początkowy prompt („Odpowiadaj zawsze w języku polskim.”) i parametry generowania dla nowych rozmów. Nie zmienia folderu, tokenu, wyglądu ani zapisanych rozmów.">
+        <button id="fabryczne" class="btn btn-male" type="button">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Przywróć ustawienia fabryczne</button>
+      </div>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-glos">
+      <h2 id="u-glos">Głos</h2>
+      <h3 class="podtytul-ustawien">Dyktowanie (rozpoznawanie mowy)</h3>
+      <div class="wiersz-ustawien" data-podpowiedz="Parakeet TDT 0.6B v3 (NVIDIA) zamienia mowę na tekst w silniku mowy audio.cpp. Działa na karcie zintegrowanej (np. Intel UHD) albo na procesorze, więc karta graficzna zostaje w całości dla modelu czatu. Rozumie 25 języków europejskich, w tym polski.">
+        <span class="etykieta-ustawien">Model rozpoznawania</span>
+        <span class="stan-glosu">Parakeet TDT 0.6B v3 (0,9 GB)</span>
+        <span id="rozpoznawanie-stan" class="stan-glosu"></span>
+        <button id="rozpoznawanie-instaluj" class="btn btn-male" type="button">Zainstaluj</button>
+        <button id="rozpoznawanie-usun" class="btn btn-male btn-odinstaluj" type="button">Odinstaluj</button>
+      </div>
+      <div class="wiersz-ustawien">
+        <span class="etykieta-ustawien">Gdzie liczy</span>
+        <span id="rozpoznawanie-urzadzenie" class="stan-glosu"></span>
+      </div>
+      <div class="wiersz-ustawien" data-podpowiedz="Polski - model zakłada, że mówisz po polsku (najdokładniej). Wykryj automatycznie - przydatne, gdy dyktujesz także w innych językach; przy krótkich wypowiedziach może się pomylić.">
+        <label class="etykieta-ustawien" for="glos-jezyk">Język</label>
+        <select id="glos-jezyk" class="pole-wyboru"><option value="pl">Polski</option><option value="auto">Wykryj automatycznie</option></select>
+      </div>
+      <p id="glos-info" class="przypis"></p>
+
+      <h3 class="podtytul-ustawien">Czytanie odpowiedzi (głos z emocjami)</h3>
+      <div class="wiersz-ustawien" data-podpowiedz="Program audio.cpp uruchamia model mowy z emocjami (Chatterbox) na karcie graficznej. Pobierany jednorazowo z oficjalnego wydania (ok. 80 MB) i sprawdzany sumami SHA-256 zapisanymi w aplikacji; nie aktualizuje się sam.">
+        <span class="etykieta-ustawien">Silnik mowy (audio.cpp)</span>
+        <span id="mowa-silnik-stan" class="stan-glosu"></span>
+        <button id="mowa-silnik-instaluj" class="btn btn-male" type="button">Zainstaluj</button>
+        <button id="mowa-silnik-usun" class="btn btn-male btn-odinstaluj" type="button">Odinstaluj</button>
+      </div>
+      <div id="mowa-silnik-wiersz-pliku" class="wiersz-ustawien" data-podpowiedz="Instalacja bez internetu: pełna ścieżka do archiwum zip pobranego ręcznie z oficjalnego wydania, np. na innym komputerze. Aplikacja sprawdza sumę SHA-256 archiwum i każdego pliku tak samo jak przy pobieraniu.">
+        <label class="etykieta-ustawien" for="mowa-silnik-plik">Plik zip</label>
+        <input id="mowa-silnik-plik" class="pole-tekstu rozciagnij" spellcheck="false" placeholder="pełna ścieżka do pliku .zip">
+        <button id="mowa-silnik-z-pliku" class="btn btn-male" type="button">Zainstaluj z pliku</button>
+      </div>
+      <p id="mowa-silnik-skad" class="przypis"></p>
+      <div class="wiersz-ustawien" data-podpowiedz="Model, którym aplikacja czyta odpowiedzi na głos. Modele różnią się barwą, szybkością i pamięcią: Chatterbox mówi z emocjami (karta graficzna), Supertonic jest najszybszy i liczy na procesorze, a Audio8 mówi najbardziej naturalnie, ale zajmuje prawie całą kartę 4 GB. Głosy postaci zmieniają się razem z modelem. Więcej modeli: Modele → Szukaj → Mowa.">
+        <label class="etykieta-ustawien" for="glos-model">Model głosu</label>
+        <select id="glos-model" class="pole-wyboru"></select>
+        <span id="mowa-model-stan" class="stan-glosu"></span>
+        <button id="mowa-model-instaluj" class="btn btn-male" type="button">Zainstaluj</button>
+        <button id="mowa-model-usun" class="btn btn-male btn-odinstaluj" type="button">Odinstaluj</button>
+      </div>
+      <p id="glos-model-opis" class="przypis"></p>
+      <div class="wiersz-ustawien" data-podpowiedz="Szybkość odtwarzania czytanych odpowiedzi: 1,0× - naturalne tempo, mniej - wolniej i wyraźniej, więcej - szybciej. Wysokość głosu się nie zmienia.">
+        <label class="etykieta-ustawien" for="glos-tempo">Tempo mowy</label>
+        <input id="glos-tempo" type="range" min="0.5" max="2" step="0.05" class="suwak-tempa">
+        <output id="glos-tempo-wartosc" for="glos-tempo"></output>
+      </div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Po każdej odpowiedzi model czyta ją na głos - głosem i z emocjami rodzaju rozmowy (Ustawienia → Rodzaje rozmowy). Gdy czytanie jest włączone, model czatu działa na procesorze, a karta należy do głosu. Czytanie przerwiesz przyciskiem „Zatrzymaj” przy odpowiedzi albo klawiszem Esc."><input type="checkbox" id="glos-czytaj-auto">Czytaj nowe odpowiedzi automatycznie</label>
+      </div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Czytanie zaczyna się od pierwszego zdania, gdy model jeszcze pisze dalej - głos słychać kilka sekund wcześniej. Wyłączone: czytanie po napisaniu całej odpowiedzi. Przy dostępie do internetu odpowiedź jest czytana po napisaniu."><input type="checkbox" id="glos-na-biezaco">Czytaj w trakcie pisania</label>
+      </div>
+
+      <h3 class="podtytul-ustawien">Własne głosy</h3>
+      <ul id="lista-wlasnych-glosow" class="lista-cyklicznych" aria-live="polite"></ul>
+      <div class="wiersz-ustawien"><button id="dodaj-glos" class="btn" type="button">+ Dodaj głos</button></div>
+      <div id="formularz-glosu" class="formularz-cyklicznego" role="group" aria-label="Nowy głos" hidden>
+        <label class="wiersz-ustawien"><span class="etykieta-ustawien">Nazwa</span><input id="glos-nazwa" class="pole-tekstu rozciagnij" maxlength="40"></label>
+        <div class="wiersz-ustawien"><span class="etykieta-ustawien" id="etykieta-zrodla">Próbka</span><span class="grupa-przyciskow" role="radiogroup" aria-labelledby="etykieta-zrodla">
+          <label class="dzien"><input type="radio" name="zrodlo-glosu" value="nagranie" checked>Nagraj</label>
+          <label class="dzien"><input type="radio" name="zrodlo-glosu" value="plik">Plik audio</label></span></div>
+        <div id="glos-zrodlo-nagranie">
+          <p class="przypis">Przeczytaj spokojnie, naturalnym głosem:</p>
+          <blockquote id="glos-do-przeczytania" class="tekst-do-przeczytania">Dzień dobry! Dziś opowiem Ci, jak minął mi tydzień. W poniedziałek padał deszcz, więc wieczór upłynął przy książce i kubku gorącej herbaty. Za to w sobotę wybraliśmy się nad jezioro i było naprawdę pięknie. A jakie plany masz Ty na najbliższe dni?</blockquote>
+          <div class="wiersz-ustawien"><button id="glos-nagraj" class="btn" type="button">● Nagraj</button><span id="glos-czas" class="stan-glosu">0:00 / 0:20</span><button id="glos-odsluchaj" class="btn btn-male" type="button" disabled>Odsłuchaj</button></div>
+        </div>
+        <div id="glos-zrodlo-plik" class="wiersz-ustawien" hidden><input id="glos-plik" type="file" accept="audio/*"><button id="glos-odsluchaj-plik" class="btn btn-male" type="button" disabled>Odsłuchaj</button></div>
+        <label class="wiersz-ustawien wyrownaj-gora" data-podpowiedz="Dokładnie to, co mówi próbka. Model Audio8 klonuje głos tylko z tym tekstem; przy pliku podpowiada go rozpoznawanie mowy - popraw, jeśli trzeba."><span class="etykieta-ustawien">Tekst próbki</span><textarea id="glos-tekst" class="pole-zapamietaj rozciagnij" maxlength="1000" rows="3"></textarea></label>
+        <label class="przelacznik"><input type="checkbox" id="glos-zgoda">To mój głos albo głos osoby, która zgodziła się na jego użycie</label>
+        <span class="grupa-przyciskow"><button id="zapisz-glos" class="btn btn-p" type="button">Zapisz</button><button id="anuluj-glos" class="btn" type="button">Anuluj</button></span>
+      </div>
+      <p class="przypis">10–20 s czystej mowy, bez muzyki i szumu w tle. Głos pojawi się na liście głosów w Rodzajach rozmowy dla modeli Chatterbox i Audio8 (Supertonic ma tylko wbudowane głosy). Próbka zostaje na tym komputerze w folderze dane/glosy i nie trafia do kopii zapasowej. Podszywanie się cudzym głosem bez zgody jest nieuczciwe i może być niezgodne z prawem.</p>
+
+      <h3 class="podtytul-ustawien">Rozmowa głosowa</h3>
+      <div class="wiersz-ustawien" data-podpowiedz="Tyle sekund ciszy kończy Twoją wypowiedź i wysyła ją do modelu. Krócej - szybsza odpowiedź, ale model może Ci przerwać w pół zdania; dłużej - możesz spokojnie zrobić pauzę na zastanowienie.">
+        <label class="etykieta-ustawien" for="glos-pauza">Pauza kończąca wypowiedź</label>
+        <input id="glos-pauza" type="range" min="0.6" max="3" step="0.1" class="suwak-tempa">
+        <output id="glos-pauza-wartosc" for="glos-pauza"></output>
+      </div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="W trakcie rozmowy głosowej odpowiedzi modelu nie są wyświetlane - tylko słychać je na głos. Zapisują się normalnie w historii i po zakończeniu rozmowy znów są widoczne."><input type="checkbox" id="glos-ukryj-tekst">Ukryj tekst w rozmowie głosowej</label>
+      </div>
+      <p class="przypis">Rozmowa głosowa: przycisk obok mikrofonu. Mówisz, pauza wysyła wypowiedź, odpowiedź jest czytana zdanie po zdaniu, a potem aplikacja znowu słucha. Mów w trakcie odpowiedzi, żeby ją przerwać - najpewniej działa na słuchawkach. Rozpoznawanie mowy działa na karcie zintegrowanej albo procesorze (Parakeet), więc nie zabiera miejsca głosowi.</p>
+      <p class="przypis">Windows może przy pierwszym uruchomieniu zapytać o zgodę dla programu audiocpp_server - to oficjalny, niepodpisany plik z projektu audio.cpp.</p>
+      <p id="glos-instalacja" class="przypis" role="status"></p>
+      <p class="przypis">Modele głosowe pobierane są z Hugging Face (rozpoznawanie mowy i głos z emocjami: audio-cpp/audio.cpp-gguf) i sprawdzane sumą kontrolną. Po instalacji dyktowanie i czytanie działają bez internetu.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-o-mnie">
+      <h2 id="u-o-mnie">O mnie</h2>
+      <div class="pole-panelu" data-podpowiedz="Kilka zdań o Tobie: imię, czym się zajmujesz, co lubisz, jak wolisz rozmawiać. Model widzi tę notatkę w każdej rozmowie, więc nie musisz tego powtarzać. Notatka zostaje na tym komputerze.">
+        <label class="tekst-etykiety" for="o-mnie">Notatka dla modelu</label>
+        <textarea id="o-mnie" rows="4" maxlength="4000" placeholder="np. Mam na imię Ania, uczę biologii w liceum i mam kota Mruczka. Wolę krótkie, konkretne odpowiedzi."></textarea>
+      </div>
+      <p class="przypis">Dopisywana do promptu systemowego w każdej rozmowie. Do Twojej wiadomości aplikacja dopisuje też aktualną datę i godzinę, bo modele ich nie znają.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-rodzaje">
+      <h2 id="u-rodzaje">Rodzaje rozmowy</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Jak rozmówca odmienia słowa, gdy mówi do Ciebie: forma męska („zrobiłeś”), żeńska („zrobiłaś”) albo neutralna (unika takich form, np. „udało ci się”). Dotyczy wszystkich rodzajów rozmowy.">
+        <span class="etykieta-ustawien" id="et-rozmowa-forma">Jak zwracać się do mnie</span>
+        <div class="segmenty" role="radiogroup" aria-labelledby="et-rozmowa-forma" data-ustawienie="rozmowa_forma">
+          <label><input type="radio" name="u-rozmowa-forma" value="m">Forma męska</label>
+          <label><input type="radio" name="u-rozmowa-forma" value="k">Forma żeńska</label>
+          <label><input type="radio" name="u-rozmowa-forma" value="n">Neutralnie</label>
+        </div>
+      </div>
+      <div id="rodzaje-lista" class="rodzaje-lista"></div>
+      <div class="wiersz-ustawien"><button id="dodaj-postac" class="btn btn-male" type="button">+ Dodaj własną postać</button></div>
+      <p class="przypis">Rodzaj wybierasz w nagłówku czatu, osobno dla każdej rozmowy. Opis relacji trafia do promptu systemowego obok szablonu, więc działa z każdym modelem; najlepiej sprawdzają się modele bez odmów.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-llama">
+      <h2 id="u-llama">Silnik GGUF (llama.cpp)</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Program llama.cpp uruchamia modele w formacie GGUF. Dzieli model między kartę graficzną i RAM oraz kompresuje pamięć rozmowy, dzięki czemu np. Bielik 7B działa na karcie 4 GB kilkanaście razy szybciej niż w zwykłym silniku. Pobierany jednorazowo z oficjalnego wydania i sprawdzany sumami SHA-256 zapisanymi w aplikacji; nie aktualizuje się sam.">
+        <span id="llama-stan" class="stan-glosu"></span>
+        <button id="llama-instaluj" class="btn btn-male" type="button">Zainstaluj</button>
+        <button id="llama-usun" class="btn btn-male btn-odinstaluj" type="button">Odinstaluj</button>
+      </div>
+      <div id="llama-wiersz-pliku" class="wiersz-ustawien" data-podpowiedz="Instalacja bez internetu: pełna ścieżka do archiwum zip pobranego ręcznie z oficjalnego wydania, np. na innym komputerze. Aplikacja sprawdza sumę SHA-256 archiwum i każdego pliku tak samo jak przy pobieraniu.">
+        <label class="etykieta-ustawien" for="llama-plik">Plik zip</label>
+        <input id="llama-plik" class="pole-tekstu rozciagnij" spellcheck="false" placeholder="pełna ścieżka do pliku .zip">
+        <button id="llama-z-pliku" class="btn btn-male" type="button">Zainstaluj z pliku</button>
+      </div>
+      <p id="llama-skad" class="przypis"></p>
+      <p class="przypis">Potrzebny do modeli GGUF. Działa na kartach NVIDIA, AMD i Intel (Vulkan), a bez karty na procesorze. Windows może przy pierwszym uruchomieniu zapytać o zgodę dla programu llama-server - to oficjalny, niepodpisany plik z projektu llama.cpp.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-grafika">
+      <h2 id="u-grafika">Grafika (Studio)</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Silnik stable-diffusion.cpp w wersji CUDA 12 generuje obrazy w Studio. Instaluje się razem z pierwszym modelem graficznym (ok. 0,9 GB, sprawdzany sumami SHA-256).">
+        <span class="etykieta-ustawien">Silnik grafiki</span>
+        <span id="grafika-silnik-stan" class="stan-glosu"></span>
+        <button id="grafika-silnik-usun" class="btn btn-male btn-odinstaluj" type="button" hidden>Odinstaluj</button>
+      </div>
+      <p class="przypis">Modele graficzne instalujesz w Modele → Szukaj po wybraniu zadania „Grafika”, a odinstalowujesz w Modele → Zainstalowane.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-sprzet">
+      <h2 id="u-sprzet">Sprzęt</h2>
+      <p id="u-opis-sprzetu" class="opis-sprzetu"></p>
+      <div class="wiersz-ustawien" data-podpowiedz="Ponownie wykrywa kartę graficzną, VRAM i RAM i zapisuje nowy profil. Profil decyduje o ocenach dopasowania modeli. Najlepiej z wyładowanym modelem i zamkniętymi grami - inaczej ich pamięć zostanie policzona jako systemowa.">
+        <button id="u-sprawdz-sprzet" class="btn btn-male" type="button">Sprawdź sprzęt ponownie</button>
+      </div>
+      <p class="przypis">Profil sprzętu powstał przy pierwszym uruchomieniu i na nim opierają się oceny dopasowania modeli. Sprawdź go ponownie po zmianie komputera, karty lub pamięci (najlepiej z wyładowanym modelem i zamkniętymi grami).</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-internet">
+      <h2 id="u-internet">Internet i kalkulator</h2>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Model sam decyduje, kiedy sięgnąć do sieci: wyszukuje w DuckDuckGo, czyta strony i wysyła żądania HTTP (np. do API). Kroki widać nad odpowiedzią, a w Dzienniku internetu (przycisk z globusem nad czatem) zobaczysz dokładnie, co zostało wysłane i co wróciło. Działa najlepiej z większymi modelami - małe (7B) czasem mylą format narzędzi."><input type="checkbox" id="internet">Model może korzystać z internetu</label>
+      </div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Model liczy rachunki kalkulatorem zamiast w pamięci - małe modele często się w nich mylą. Rachunek widać nad odpowiedzią, np. „Liczę: 17*23 = 391”. Kalkulator działa lokalnie, bez internetu. Wyłączony: model liczy sam, a opis narzędzia nie trafia do promptu."><input type="checkbox" id="kalkulator">Model może liczyć kalkulatorem</label>
+      </div>
+      <p class="przypis">Wysłanie danych (POST, PUT, PATCH, DELETE albo żądanie z treścią) zawsze czeka na Twoją zgodę - widzisz adres, nagłówki i treść. Wyszukiwanie i czytanie stron odbywa się bez pytania, chyba że wykryję w nich dane wyglądające na prywatne (e-mail, telefon, PESEL, numer karty lub konta, hasła i klucze, Twój token, nazwę użytkownika Windows) - wtedy też pytam i podświetlam je. Wykrywanie to heurystyka: model może przekazać informacje także w zwykłych słowach zapytania. Adresy tego komputera i sieci lokalnej są zawsze blokowane.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-cykliczne">
+      <h2 id="u-cykliczne">Zadania cykliczne</h2>
+      <p class="przypis">Polecenie dla modelu o stałej porze, np. „Wyszukaj najważniejsze wiadomości z Polski i streść je w 5 punktach”. Wynik trafia jako nowa rozmowa do folderu „Zadania” na liście rozmów. Działa, gdy aplikacja jest włączona, a model załadowany - zadanie poczeka, aż model skończy odpowiedź. Dzisiejszy termin przegapiony przy zamkniętej aplikacji wykona się raz po jej uruchomieniu. Żądania wymagające Twojej zgody są odrzucane, bo nie ma kogo zapytać.</p>
+      <ul id="lista-cyklicznych" class="lista-cyklicznych" aria-live="polite"></ul>
+      <div class="wiersz-ustawien"><button id="dodaj-cykliczne" class="btn" type="button">+ Dodaj zadanie</button></div>
+      <div id="formularz-cyklicznego" class="formularz-cyklicznego" role="group" aria-labelledby="tytul-formularza-cyklicznego" hidden>
+        <h3 id="tytul-formularza-cyklicznego">Nowe zadanie</h3>
+        <label class="wiersz-ustawien"><span class="etykieta-ustawien">Nazwa</span><input id="cykliczne-nazwa" class="pole-tekstu rozciagnij" maxlength="60"></label>
+        <label class="wiersz-ustawien wyrownaj-gora"><span class="etykieta-ustawien">Polecenie</span><textarea id="cykliczne-polecenie" class="pole-zapamietaj rozciagnij" maxlength="4000" rows="3"></textarea></label>
+        <label class="wiersz-ustawien"><span class="etykieta-ustawien">Godzina</span><input id="cykliczne-godzina" class="pole-tekstu" type="time"></label>
+        <div class="wiersz-ustawien"><span class="etykieta-ustawien" id="etykieta-dni">Dni</span><span id="cykliczne-dni" class="dni-tygodnia" role="group" aria-labelledby="etykieta-dni"><label class="dzien"><input type="checkbox" value="0">Pn</label><label class="dzien"><input type="checkbox" value="1">Wt</label><label class="dzien"><input type="checkbox" value="2">Śr</label><label class="dzien"><input type="checkbox" value="3">Cz</label><label class="dzien"><input type="checkbox" value="4">Pt</label><label class="dzien"><input type="checkbox" value="5">So</label><label class="dzien"><input type="checkbox" value="6">Nd</label></span></div>
+        <span class="grupa-przyciskow"><button id="zapisz-cykliczne" class="btn btn-p" type="button">Zapisz</button><button id="anuluj-cykliczne" class="btn" type="button">Anuluj</button></span>
+      </div>
+      <p id="cykliczne-bez-internetu" class="przypis uwaga-cyklicznych" hidden>Internet dla modelu jest wyłączony (przełącznik w karcie wyżej) - zadanie z wyszukiwaniem nie zadziała.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-api">
+      <h2 id="u-api">API dla innych programów</h2>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Inne programy na tym komputerze mogą rozmawiać z bieżącym modelem przez API zgodne z OpenAI. Z innych komputerów i ze stron w przeglądarce API jest niedostępne."><input type="checkbox" id="api-wlaczone">Udostępnij model programom na tym komputerze</label>
+      </div>
+      <div id="api-szczegoly" hidden>
+        <div class="wiersz-ustawien" data-podpowiedz="W programie wpisz go jako „Base URL” (adres bazowy) dostawcy OpenAI albo „OpenAI-compatible”.">
+          <span class="etykieta-ustawien">Adres</span>
+          <span id="api-adres" class="maska-tokenu"></span>
+          <button id="api-kopiuj-adres" class="btn" type="button">Kopiuj</button>
+        </div>
+        <div class="wiersz-ustawien" data-podpowiedz="W programie wpisz go jako „API key”. „Nowy klucz” unieważnia obecny - programy z nim przestaną działać.">
+          <span class="etykieta-ustawien">Klucz</span>
+          <span id="api-maska" class="maska-tokenu"></span>
+          <span class="grupa-przyciskow">
+          <button id="api-kopiuj-klucz" class="btn" type="button">Kopiuj</button>
+          <button id="api-nowy-klucz" class="btn" type="button">Nowy klucz</button>
+          </span>
+        </div>
+        <div class="wiersz-ustawien" data-podpowiedz="Odpowiada model załadowany w CzatAI. Nazwa modelu podana w programie jest pomijana.">
+          <span class="etykieta-ustawien">Model</span>
+          <span id="api-model" class="maska-tokenu"></span>
+        </div>
+      </div>
+      <p class="przypis">API zgodne z OpenAI (<code>/v1/chat/completions</code>, <code>/v1/models</code>) dla VS Code (Continue, Cline), skryptów (biblioteka openai) i curl. Odpowiada bieżący model, bez promptu systemowego, pamięci, internetu i narzędzi; nic nie trafia do rozmów. Gdy model jest zajęty, żądanie czeka do 2 min. Żądania ze stron i wtyczek przeglądarki są odrzucane. Klucz jest zapisany zaszyfrowany.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-prywatnosc">
+      <h2 id="u-prywatnosc">Prywatność</h2>
+      <ul class="lista-bezpieczenstwa">
+        <li class="bezp-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Telemetria Hugging Face wyłączona</li>
+        <li class="bezp-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Czat i ładowanie modeli działają bez internetu; sieć tylko do wyszukiwania i instalacji, raz na dobę przy starcie do sprawdzenia aktualizacji zainstalowanych modeli oraz dla modelu, jeśli włączysz mu dostęp (sekcja Internet)</li>
+        <li class="bezp-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Serwer dostępny tylko z tego komputera (127.0.0.1)</li>
+        <li class="bezp-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Brak filtrów treści; do promptu aplikacja dokłada tylko to, co widać w Ustawieniach (rodzaj rozmowy, „O mnie”), datę i godzinę oraz fragmenty plików z folderu rozmowy, jeśli go wybierzesz</li>
+        <li class="bezp-ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Rozmowy zapisane lokalnie w pliku dane/czatai.db</li>
+      </ul>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-kopia">
+      <h2 id="u-kopia">Kopia zapasowa</h2>
+      <p class="przypis">Rozmowy z załącznikami, szablony, postacie, „O mnie” i ustawienia w jednym pliku zip. Bez modeli, bez galerii Studia, bez tokenu Hugging Face i klucza Civitai.</p>
+      <div class="wiersz-ustawien">
+        <span class="grupa-przyciskow">
+        <a id="utworz-kopie" class="btn" href="/api/kopia" download>Utwórz kopię</a>
+        <button id="przywroc-kopie" class="btn" type="button">Przywróć z pliku…</button>
+        <button id="importuj-rozmowy" class="btn" type="button">Importuj rozmowy…</button>
+        </span>
+        <input id="plik-kopii" type="file" accept=".zip" hidden>
+        <input id="plik-importu" type="file" accept=".json" hidden>
+      </div>
+      <p class="przypis">Ostatnia kopia: <span id="ostatnia-kopia"></span>. „Importuj rozmowy” dokłada rozmowy z pliku JSON (eksport przy rozmowie w panelu bocznym) i niczego nie zastępuje.</p>
+    </section>
+
+    <section class="karta-ustawien" aria-labelledby="u-wyglad">
+      <h2 id="u-wyglad">Wygląd</h2>
+      <div class="wiersz-ustawien" data-podpowiedz="Ciemny lub jasny wygląd aplikacji. Systemowy - zgodnie z ustawieniem Windows (Ustawienia → Personalizacja → Kolory) i zmienia się razem z nim.">
+        <span class="etykieta-ustawien" id="et-motyw">Motyw</span>
+        <div class="segmenty" role="radiogroup" aria-labelledby="et-motyw" data-ustawienie="motyw">
+          <label><input type="radio" name="u-motyw" value="ciemny">Ciemny</label>
+          <label><input type="radio" name="u-motyw" value="jasny">Jasny</label>
+          <label><input type="radio" name="u-motyw" value="systemowy">Systemowy</label>
+        </div>
+      </div>
+      <div class="wiersz-ustawien wyrownaj-gora" data-podpowiedz="Kolor przycisków, zaznaczeń, pasków postępu i znacznika modelu. W motywie jasnym używane są ciemniejsze odcienie, żeby tekst był czytelny.">
+        <span class="etykieta-ustawien" id="et-akcent">Kolor akcentu</span>
+        <div class="akcenty-kolumna">
+          <div class="akcenty" role="radiogroup" aria-labelledby="et-akcent" data-ustawienie="akcent">
+            <label class="akcent-wybor"><input type="radio" name="u-akcent" value="szary"><span class="probka" data-probka="szary"></span>Szary</label>
+            <label class="akcent-wybor"><input type="radio" name="u-akcent" value="zielony"><span class="probka" data-probka="zielony"></span>Zielony</label>
+            <label class="akcent-wybor"><input type="radio" name="u-akcent" value="niebieski"><span class="probka" data-probka="niebieski"></span>Niebieski</label>
+            <label class="akcent-wybor"><input type="radio" name="u-akcent" value="czerwony"><span class="probka" data-probka="czerwony"></span>Czerwony</label>
+          </div>
+          <div class="podglad-akcentu" aria-label="Podgląd koloru akcentu">
+            <span class="przypis">Podgląd</span>
+            <span class="btn btn-p btn-male" aria-hidden="true">Nowa rozmowa</span>
+            <span class="nav nav-on" aria-hidden="true">Czat</span>
+            <span class="postep podglad-postepu" aria-hidden="true"><span style="width: 72%"></span></span>
+          </div>
+          <p class="przypis">Kolor przycisków, zaznaczeń, pasków postępu i znacznika modelu. Plakietki dopasowania zachowują własne kolory i ikony.</p>
+        </div>
+      </div>
+      <div class="wiersz-ustawien">
+        <label class="przelacznik" data-podpowiedz="Domyślnie CzatAI otwiera się we własnym oknie, a jego zamknięcie kończy aplikację. Włącz, jeśli wolisz kartę w swojej przeglądarce (wtedy aplikację kończy zamknięcie okna konsoli). Zmiana działa od następnego uruchomienia."><input type="checkbox" id="okno-przegladarka">Otwieraj w przeglądarce zamiast w oknie CzatAI</label>
+      </div>
+    </section>
+  </div>
+  </div>
+</main>
+</div>
+
+<!-- okno „Więcej” (D12) -->
+<dialog id="okno-wiecej" class="okno okno-duze" aria-labelledby="wiecej-tytul">
+  <div class="okno-naglowek">
+    <div class="okno-tytuly">
+      <h2 id="wiecej-tytul"></h2>
+      <span id="wiecej-podtytul" class="podtytul"></span>
+      <div id="wiecej-plakietki" class="plakietki"></div>
+    </div>
+    <button class="btn btn-g ib" type="button" data-zamknij aria-label="Zamknij (Esc)">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div id="wiecej-tresc" class="okno-tresc"></div>
+  <div class="okno-stopka">
+    <a id="wiecej-link" class="btn" href="#" target="_blank" rel="noopener noreferrer">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>Otwórz na Hugging Face</a>
+    <span class="odstep"></span>
+    <button class="btn" type="button" data-zamknij>Zamknij</button>
+    <span id="wiecej-akcja"></span>
+  </div>
+</dialog>
+
+<!-- potwierdzenie (odinstalowanie, zgoda na kod) -->
+<dialog id="okno-potwierdz" class="okno okno-male" role="alertdialog" aria-labelledby="potwierdz-tytul" aria-describedby="potwierdz-tekst">
+  <div id="potwierdz-ikona" class="ikona-okna" aria-hidden="true"></div>
+  <h2 id="potwierdz-tytul"></h2>
+  <p id="potwierdz-tekst"></p>
+  <div id="potwierdz-szczegoly" class="potwierdz-szczegoly" hidden></div>
+  <div class="okno-przyciski">
+    <button class="btn" type="button" value="nie" data-zamknij>Anuluj</button>
+    <button id="potwierdz-tak" class="btn btn-p" type="button"></button>
+  </div>
+</dialog>
+
+<dialog id="okno-obrazu" class="okno okno-duze" aria-labelledby="obraz-tytul">
+  <div class="okno-naglowek">
+    <div class="okno-tytuly"><h2 id="obraz-tytul">Obraz</h2><span id="obraz-podtytul" class="podtytul"></span></div>
+    <button class="btn btn-g ib" type="button" data-zamknij aria-label="Zamknij (Esc)">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="okno-tresc studio-podglad"><div id="obraz-duzy"></div><p id="obraz-opis" class="przypis"></p></div>
+  <div class="okno-stopka">
+    <button id="obraz-usun" class="btn btn-odinstaluj" type="button">Usuń</button>
+    <span class="odstep"></span>
+    <a id="obraz-zapisz" class="btn" href="#" download>Zapisz</a>
+    <button id="obraz-powieksz" class="btn" type="button">Powiększ ×4</button>
+    <button id="obraz-wejscie" class="btn" type="button">Użyj jako wejście</button>
+    <button id="obraz-powtorz" class="btn btn-p" type="button">Powtórz z innym ziarnem</button>
+  </div>
+</dialog>
+
+<dialog id="okno-lora" class="okno okno-duze" aria-labelledby="lora-tytul">
+  <div class="okno-naglowek">
+    <div class="okno-tytuly"><h2 id="lora-tytul">Dodaj LoRA</h2><span id="lora-podtytul" class="podtytul"></span></div>
+    <button class="btn btn-g ib" type="button" data-zamknij aria-label="Zamknij (Esc)">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="okno-tresc">
+    <div class="wiersz-zrodla">
+      <span id="et-lora-zrodlo">Źródło</span>
+      <div class="segmenty" role="radiogroup" aria-labelledby="et-lora-zrodlo">
+        <label><input type="radio" name="lora-zrodlo" value="hf" checked>Hugging Face</label>
+        <label><input type="radio" name="lora-zrodlo" value="civitai">Civitai</label>
+      </div>
+    </div>
+    <form id="lora-szukaj" class="form-szukaj" role="search">
+      <label class="pole-szukaj"><span class="sr">Szukaj LoRA</span>
+        <input id="lora-fraza" type="search" placeholder="np. pixel art, watercolor, anime"></label>
+      <button class="btn btn-p" type="submit">Szukaj</button>
+    </form>
+    <p id="lora-status" class="przypis" role="status"></p>
+    <ul id="lora-wyniki" class="lora-wyniki" aria-live="polite"></ul>
+  </div>
+</dialog>
+
+<dialog id="podglad-obrazu" class="okno podglad-obrazu" aria-label="Podgląd obrazu">
+  <button class="btn btn-g ib zamknij-podglad" type="button" aria-label="Zamknij podgląd" data-zamknij>
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</dialog>
+
+<script src="lib/marked.umd.js"></script>
+<script src="lib/purify.min.js"></script>
+<script src="lib/highlight.min.js"></script>
+<script src="podpowiedzi.js"></script>
+<script src="app.js"></script>
+<script src="modele.js"></script>
+<script src="ustawienia.js"></script>
+<script src="glos.js"></script>
+<script src="rodzaje.js"></script>
+<script src="pliki.js"></script>
+<script src="obrazy.js"></script>
+<script src="nagrania.js"></script>
+<script src="porownanie.js"></script>
+<script src="inicjatywa.js"></script>
+<script src="studio.js"></script>
+<script src="muzyka.js"></script>
+<script src="media.js"></script>
+<script src="zaznaczenie.js"></script>
+<script src="cykliczne.js"></script>
+<script src="wlasne_glosy.js"></script>
+</body>
+</html>

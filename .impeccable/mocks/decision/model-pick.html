@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>CzatAI – Papiery wartościowe</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font:15px/1.55 "Libre Franklin",system-ui,sans-serif;background:#F3F0E6;color:#1B1B1B;display:grid;grid-template-columns:264px 1fr}
+aside{background:#13332B;color:#E6EFE9;padding:22px 18px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+aside:after{content:"";position:absolute;inset:auto -80px -80px auto;width:300px;height:300px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 6px,rgba(184,137,43,.18) 6px 7px);pointer-events:none}
+.logo{font:600 22px "Spectral",serif;display:flex;gap:10px;align-items:center}
+.logo b{width:32px;height:32px;border:2px solid #B8892B;border-radius:50%;display:grid;place-items:center;font-size:16px;color:#E9D3A0}
+.nowa{margin:24px 0 14px;height:42px;border:1px solid #B8892B;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:600;color:#F2E5C4}
+.grupa{margin:18px 2px 6px;font-size:11px;letter-spacing:.16em;font-weight:700;color:#8FB3A4}
+.rozm{padding:8px 10px;border-radius:6px;color:#CFE0D7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rozm.on{background:#1D473C;color:#fff}
+nav{margin-top:auto;display:grid;gap:2px;border-top:1px solid #2B5A4D;padding-top:12px}
+nav a{padding:9px 10px;border-radius:6px;color:#CFE0D7;font-weight:500}
+nav a.on{background:#1D473C;color:#fff}
+main{display:grid;grid-template-rows:auto 1fr auto;min-width:0}
+header{padding:16px 36px;display:flex;align-items:center;gap:22px;border-bottom:1px solid #D9D2BE;background:linear-gradient(#F7F4EC,#F3F0E6)}
+.pieczec{width:56px;height:56px;border-radius:50%;background:repeating-conic-gradient(#2C6E6A 0 4deg,#F3F0E6 4deg 8deg);display:grid;place-items:center}
+.pieczec span{width:40px;height:40px;border-radius:50%;background:#F3F0E6;border:1px solid #2C6E6A;display:grid;place-items:center;font:700 10px "Libre Franklin";color:#2C6E6A;letter-spacing:.04em}
+.model h1{font:600 21px "Spectral",serif}
+.model p{font-size:13px;color:#5A5A50}
+.dane{margin-left:auto;display:flex;gap:26px;font-size:13px;color:#5A5A50}
+.dane b{display:block;font-size:16px;color:#1B1B1B}
+.mikro{font-size:9px;letter-spacing:.3em;color:#9A9480;padding:6px 36px;border-bottom:1px solid #E3DCC8;white-space:nowrap;overflow:hidden}
+.rozmowa{overflow:hidden;padding:26px 0}
+.kol{width:760px;margin:0 auto}
+.ja{border-left:3px solid #B8892B;padding:4px 0 4px 16px;color:#3A3A32;margin-bottom:24px;font-size:16px}
+.ja small{display:block;font-size:11px;letter-spacing:.14em;color:#9A9480;font-weight:700}
+.on2{font:19px/1.75 "Spectral",serif}
+.on2 p{margin-bottom:12px}
+.meta{font:13px "Libre Franklin";color:#5A5A50;display:flex;gap:18px;margin-top:4px}
+.meta b{color:#2C6E6A}
+footer{padding:14px 0 24px}
+.pole{width:760px;margin:0 auto;background:#FBF9F3;border:1px solid #CFC6AE;border-radius:8px;padding:14px 16px;box-shadow:0 1px 0 #fff inset}
+.pole p{color:#8A8470;height:48px;font-size:16px}
+.dol{display:flex;align-items:center;gap:12px;font-size:12px;color:#5A5A50}
+.dol .w{margin-left:auto;width:42px;height:42px;border-radius:50%;background:#13332B;color:#F2E5C4;display:grid;place-items:center;font-size:18px}
+</style></head><body>
+<aside>
+  <div class="logo"><b>C</b>CzatAI</div>
+  <div class="nowa">+ Nowa rozmowa</div>
+  <div class="grupa">DZIŚ</div>
+  <div class="rozm on">Wierszyk o Wiśle</div>
+  <div class="rozm">Plan podróży do Gdańska</div>
+  <div class="grupa">WCZORAJ</div>
+  <div class="rozm">Jak działa kwantyzacja?</div>
+  <div class="rozm">Przepis na pierogi ruskie</div>
+  <nav><a class="on">Czat</a><a>Modele</a><a>Ustawienia</a></nav>
+</aside>
+<main>
+  <div>
+  <header>
+    <div class="pieczec"><span>SHA ✓</span></div>
+    <div class="model"><h1>Bielik-Minitron 7B heretic</h1><p>GGUF Q4_K_M · llama.cpp · zweryfikowano 21.10.2026</p></div>
+    <div class="dane"><span>Karta<b>3,1 / 4,0 GB</b></span><span>Szybkość<b>15,6 tok/s</b></span><span>Kontekst<b>512 / 8 192</b></span></div>
+  </header>
+  <div class="mikro">CZATAI · LOKALNIE · BEZ CHMURY · CZATAI · LOKALNIE · BEZ CHMURY · CZATAI · LOKALNIE · BEZ CHMURY · CZATAI · LOKALNIE · BEZ CHMURY · CZATAI · LOKALNIE</div>
+  </div>
+  <section class="rozmowa"><div class="kol">
+    <div class="ja"><small>TY</small>Napisz krótki wierszyk o Wiśle.</div>
+    <div class="on2">
+      <p>Płynie Wisła przez pół Polski,<br>od Baraniej aż po morze,<br>niesie szum tatrzańskich potoków<br>i krakowskie, złote zorze.</p>
+      <p>Mija Warszawę nocą jasną,<br>Toruń w cegle i w piernikach,<br>a gdy w Gdańsku morze zobaczy,<br>szepcze bałtyckim falom: „dzisiaj”.</p>
+    </div>
+    <div class="meta"><b>● Lokalnie</b><span>107 tok. · 6,9 s</span><span>Kopiuj</span><span>Ponów</span><span>Przeczytaj</span></div>
+  </div></section>
+  <footer><div class="pole"><p>Napisz wiadomość…</p><div class="dol">Prompt: Odpowiadaj zawsze w języku polskim. · Ctrl+M – dyktuj<div class="w">↑</div></div></div></footer>
+</main>
+</body></html>

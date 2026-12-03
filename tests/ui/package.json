@@ -1,0 +1,7 @@
+{
+  "name": "czatai-testy-ui",
+  "private": true,
+  "description": "Testy interfejsu CzatAI w jsdom na prawdziwym serwerze (patrz docs/DOKUMENTACJA_TECHNICZNA.md, sekcja Testy)",
+  "scripts": { "test": "node test_ui.js && node test_ui_glos.js && node test_podpowiedzi.js" },
+  "dependencies": { "jsdom": "24.1.3" }
+}

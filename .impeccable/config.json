@@ -1,0 +1,68 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "hyperlegible next\",system-ui,sans-serif",
+        "createdAt": "2026-10-21T16:00:59.831Z",
+        "reason": "Claude: archived decision-round sketches in .impeccable/mocks/decision (unchosen directions), not shipping UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "atkinson hyperlegible mono",
+        "createdAt": "2026-10-21T16:00:59.953Z",
+        "reason": "Claude: archived decision-round sketches in .impeccable/mocks/decision (unchosen directions), not shipping UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "atkinson hyperlegible next",
+        "createdAt": "2026-10-21T16:01:00.109Z",
+        "reason": "Claude: archived decision-round sketches in .impeccable/mocks/decision (unchosen directions), not shipping UI"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "franklin\",system-ui,sans-serif",
+        "createdAt": "2026-10-21T16:01:00.402Z",
+        "reason": "Claude: archived decision-round sketches in .impeccable/mocks/decision (unchosen directions), not shipping UI"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-10-22T12:08:02.089Z",
+        "reason": "Claude: to przycisk menu (hamburger) widoczny tylko poniżej 900px, stoi obok h1 Modele/Ustawienia, nie nad nim - sprawdzone zrzutem 390px"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-10-22T12:08:02.235Z",
+        "reason": "Claude: .segmenty to kontrolka segmentowa (etykiety 36px celowo wypełniają ramkę, tekst wyśrodkowany), .tabela-ramka to podwójna linia drukarska nad tabelą, której komórki mają padding 14px"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-10-22T12:08:02.373Z",
+        "reason": "Claude: .kropka-nagrywania to wskaźnik trwającego nagrywania z mikrofonu (stan na żywo), wyłączana przy prefers-reduced-motion"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "static/index.html"
+        ],
+        "createdAt": "2026-10-22T12:08:02.502Z",
+        "reason": "Claude: .pasek-ladowania i .postep.nieokreslony to nieokreślone paski postępu ładowania/instalacji modelu, nie przewijana treść; wyłączane przy prefers-reduced-motion"
+      }
+    ]
+  }
+}

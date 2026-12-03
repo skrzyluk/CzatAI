@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>CzatAI – Nocny schemat linii</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1440px;height:900px;overflow:hidden;font:16px/1.6 "Overpass",system-ui,sans-serif;background:#0F1E3D;color:#F2F0EA;display:grid;grid-template-columns:260px 1fr}
+aside{padding:24px 20px;position:relative;display:flex;flex-direction:column}
+aside:before{content:"";position:absolute;left:33px;top:150px;bottom:150px;width:6px;border-radius:3px;background:#E1342C}
+.logo{font-weight:800;font-size:22px;display:flex;gap:10px;align-items:center}
+.logo b{width:30px;height:30px;border-radius:50%;background:#F2F0EA;color:#0F1E3D;display:grid;place-items:center}
+.st{position:relative;display:flex;align-items:center;gap:16px;padding:10px 0 10px 4px;color:#C8CFDE;font-weight:600}
+.st i{width:22px;height:22px;border-radius:50%;background:#F2F0EA;border:5px solid #E1342C;z-index:1}
+.st.on{color:#fff}
+.st.on i{box-shadow:0 0 0 5px rgba(225,52,44,.35)}
+.lista{margin-top:30px}
+nav{margin-top:auto}
+nav .st i{border-color:#2F5FD0}
+main{display:grid;grid-template-rows:auto 1fr auto;padding:0 40px 0 10px;min-width:0}
+header{display:flex;align-items:center;gap:20px;padding:20px 0;border-bottom:1px solid #22345E}
+header h1{font-size:19px;font-weight:800}
+.chip{padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.ok{background:#173F2F;color:#7FE0A8}.am{background:#3D3110;color:#F7CB59}
+header .r{margin-left:auto;display:flex;gap:20px;font-size:14px;color:#AEB8CC}
+.rozmowa{overflow:hidden;padding:30px 0}
+.kol{width:800px;margin:0 auto}
+.ja{background:#2F5FD0;border-radius:16px 16px 4px 16px;padding:12px 18px;width:fit-content;margin:0 0 24px auto}
+.on2{background:#F2F0EA;color:#0F1E3D;border-radius:4px 16px 16px 16px;padding:22px 26px;font-size:18px;line-height:1.7}
+.on2 p{margin-bottom:10px}
+.meta{font-size:13px;color:#4A587A;display:flex;gap:16px;margin-top:6px}
+footer{padding:16px 0 26px}
+.pole{width:800px;margin:0 auto;background:#16284F;border:2px solid #2F5FD0;border-radius:16px;padding:14px 18px;display:flex;align-items:flex-end;gap:14px}
+.pole p{flex:1;color:#8C98B4;height:50px}
+.w{width:44px;height:44px;border-radius:50%;background:#F2A900;color:#0F1E3D;display:grid;place-items:center;font-weight:800}
+</style></head><body>
+<aside>
+  <div class="logo"><b>C</b>CzatAI</div>
+  <div class="lista">
+    <div class="st on"><i></i>Wierszyk o Wiśle</div>
+    <div class="st"><i></i>Plan podróży do Gdańska</div>
+    <div class="st"><i></i>Jak działa kwantyzacja?</div>
+    <div class="st"><i></i>Przepis na pierogi</div>
+  </div>
+  <nav><div class="st on"><i></i>Czat</div><div class="st"><i></i>Modele</div><div class="st"><i></i>Ustawienia</div></nav>
+</aside>
+<main>
+  <header><h1>Bielik-Minitron 7B heretic</h1><span class="chip ok">gotowy · 15,6 tok/s</span><span class="chip am">część w RAM</span>
+    <div class="r"><span>VRAM 3,1/4,0 GB</span><span>Kontekst 512/8 192</span></div></header>
+  <section class="rozmowa"><div class="kol">
+    <div class="ja">Napisz krótki wierszyk o Wiśle.</div>
+    <div class="on2"><p>Płynie Wisła przez pół Polski,<br>od Baraniej aż po morze,<br>niesie szum tatrzańskich potoków<br>i krakowskie, złote zorze.</p><p>Mija Warszawę nocą jasną,<br>Toruń w cegle i w piernikach.</p>
+      <div class="meta"><span>107 tok. · 6,9 s</span><span>Kopiuj</span><span>Ponów</span><span>Przeczytaj</span></div></div>
+  </div></section>
+  <footer><div class="pole"><p>Napisz wiadomość…</p><div class="w">↑</div></div></footer>
+</main>
+</body></html>

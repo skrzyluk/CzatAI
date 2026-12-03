@@ -1,0 +1,1019 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-21T15:59:48+00:00",
+  "title": "Design System: CzatAI",
+  "extensions": {
+    "colorMeta": {
+      "papier": {
+        "role": "neutral",
+        "displayName": "Papier szałwiowy",
+        "canonical": "#EDF1EC",
+        "tonalRamp": [
+          "oklch(15% 0.008 139.4)",
+          "oklch(25% 0.008 139.4)",
+          "oklch(35% 0.008 139.4)",
+          "oklch(45% 0.008 139.4)",
+          "oklch(55% 0.008 139.4)",
+          "oklch(65% 0.008 139.4)",
+          "oklch(80% 0.008 139.4)",
+          "oklch(95% 0.008 139.4)"
+        ]
+      },
+      "papier-arkusz": {
+        "role": "neutral",
+        "displayName": "Arkusz",
+        "canonical": "#F8FAF7",
+        "tonalRamp": [
+          "oklch(15% 0.004 134.8)",
+          "oklch(25% 0.004 134.8)",
+          "oklch(35% 0.004 134.8)",
+          "oklch(45% 0.004 134.8)",
+          "oklch(55% 0.004 134.8)",
+          "oklch(65% 0.004 134.8)",
+          "oklch(80% 0.004 134.8)",
+          "oklch(95% 0.004 134.8)"
+        ]
+      },
+      "papier-pole": {
+        "role": "neutral",
+        "displayName": "Pole",
+        "canonical": "#FBFCFA",
+        "tonalRamp": [
+          "oklch(15% 0.003 128.5)",
+          "oklch(25% 0.003 128.5)",
+          "oklch(35% 0.003 128.5)",
+          "oklch(45% 0.003 128.5)",
+          "oklch(55% 0.003 128.5)",
+          "oklch(65% 0.003 128.5)",
+          "oklch(80% 0.003 128.5)",
+          "oklch(95% 0.003 128.5)"
+        ]
+      },
+      "papier-podklad": {
+        "role": "neutral",
+        "displayName": "Podkład",
+        "canonical": "#E1E7E0",
+        "tonalRamp": [
+          "oklch(15% 0.011 141.3)",
+          "oklch(25% 0.011 141.3)",
+          "oklch(35% 0.011 141.3)",
+          "oklch(45% 0.011 141.3)",
+          "oklch(55% 0.011 141.3)",
+          "oklch(65% 0.011 141.3)",
+          "oklch(80% 0.011 141.3)",
+          "oklch(95% 0.011 141.3)"
+        ]
+      },
+      "papier-linia": {
+        "role": "neutral",
+        "displayName": "Linia papieru",
+        "canonical": "#D8DED6",
+        "tonalRamp": [
+          "oklch(15% 0.013 137.8)",
+          "oklch(25% 0.013 137.8)",
+          "oklch(35% 0.013 137.8)",
+          "oklch(45% 0.013 137.8)",
+          "oklch(55% 0.013 137.8)",
+          "oklch(65% 0.013 137.8)",
+          "oklch(80% 0.013 137.8)",
+          "oklch(95% 0.013 137.8)"
+        ]
+      },
+      "papier-krawedz": {
+        "role": "neutral",
+        "displayName": "Krawędź papieru",
+        "canonical": "#D2D9D0",
+        "tonalRamp": [
+          "oklch(15% 0.014 138.7)",
+          "oklch(25% 0.014 138.7)",
+          "oklch(35% 0.014 138.7)",
+          "oklch(45% 0.014 138.7)",
+          "oklch(55% 0.014 138.7)",
+          "oklch(65% 0.014 138.7)",
+          "oklch(80% 0.014 138.7)",
+          "oklch(95% 0.014 138.7)"
+        ]
+      },
+      "papier-krawedz-mocna": {
+        "role": "neutral",
+        "displayName": "Mocna krawędź papieru",
+        "canonical": "#B7C1B5",
+        "tonalRamp": [
+          "oklch(15% 0.020 140.5)",
+          "oklch(25% 0.020 140.5)",
+          "oklch(35% 0.020 140.5)",
+          "oklch(45% 0.020 140.5)",
+          "oklch(55% 0.020 140.5)",
+          "oklch(65% 0.020 140.5)",
+          "oklch(80% 0.020 140.5)",
+          "oklch(95% 0.020 140.5)"
+        ]
+      },
+      "papier-krawedz-pola": {
+        "role": "neutral",
+        "displayName": "Krawędź pola",
+        "canonical": "#97A395",
+        "tonalRamp": [
+          "oklch(15% 0.024 141.2)",
+          "oklch(25% 0.024 141.2)",
+          "oklch(35% 0.024 141.2)",
+          "oklch(45% 0.024 141.2)",
+          "oklch(55% 0.024 141.2)",
+          "oklch(65% 0.024 141.2)",
+          "oklch(80% 0.024 141.2)",
+          "oklch(95% 0.024 141.2)"
+        ]
+      },
+      "atrament-tekst": {
+        "role": "neutral",
+        "displayName": "Atrament",
+        "canonical": "#18201C",
+        "tonalRamp": [
+          "oklch(15% 0.014 163.5)",
+          "oklch(25% 0.014 163.5)",
+          "oklch(35% 0.014 163.5)",
+          "oklch(45% 0.014 163.5)",
+          "oklch(55% 0.014 163.5)",
+          "oklch(65% 0.014 163.5)",
+          "oklch(80% 0.014 163.5)",
+          "oklch(95% 0.014 163.5)"
+        ]
+      },
+      "atrament-mocny": {
+        "role": "neutral",
+        "displayName": "Atrament mocny",
+        "canonical": "#0E1411",
+        "tonalRamp": [
+          "oklch(15% 0.011 163.5)",
+          "oklch(25% 0.011 163.5)",
+          "oklch(35% 0.011 163.5)",
+          "oklch(45% 0.011 163.5)",
+          "oklch(55% 0.011 163.5)",
+          "oklch(65% 0.011 163.5)",
+          "oklch(80% 0.011 163.5)",
+          "oklch(95% 0.011 163.5)"
+        ]
+      },
+      "atrament-tekst-2": {
+        "role": "neutral",
+        "displayName": "Atrament drugorzędny",
+        "canonical": "#36423C",
+        "tonalRamp": [
+          "oklch(15% 0.019 163.7)",
+          "oklch(25% 0.019 163.7)",
+          "oklch(35% 0.019 163.7)",
+          "oklch(45% 0.019 163.7)",
+          "oklch(55% 0.019 163.7)",
+          "oklch(65% 0.019 163.7)",
+          "oklch(80% 0.019 163.7)",
+          "oklch(95% 0.019 163.7)"
+        ]
+      },
+      "atrament-tekst-3": {
+        "role": "neutral",
+        "displayName": "Atrament etykiet",
+        "canonical": "#52605A",
+        "tonalRamp": [
+          "oklch(15% 0.020 167.8)",
+          "oklch(25% 0.020 167.8)",
+          "oklch(35% 0.020 167.8)",
+          "oklch(45% 0.020 167.8)",
+          "oklch(55% 0.020 167.8)",
+          "oklch(65% 0.020 167.8)",
+          "oklch(80% 0.020 167.8)",
+          "oklch(95% 0.020 167.8)"
+        ]
+      },
+      "noc": {
+        "role": "neutral",
+        "displayName": "Nocny atrament",
+        "canonical": "#121614",
+        "tonalRamp": [
+          "oklch(15% 0.007 164.1)",
+          "oklch(25% 0.007 164.1)",
+          "oklch(35% 0.007 164.1)",
+          "oklch(45% 0.007 164.1)",
+          "oklch(55% 0.007 164.1)",
+          "oklch(65% 0.007 164.1)",
+          "oklch(80% 0.007 164.1)",
+          "oklch(95% 0.007 164.1)"
+        ]
+      },
+      "noc-arkusz": {
+        "role": "neutral",
+        "displayName": "Nocny arkusz",
+        "canonical": "#1A1F1C",
+        "tonalRamp": [
+          "oklch(15% 0.009 159.3)",
+          "oklch(25% 0.009 159.3)",
+          "oklch(35% 0.009 159.3)",
+          "oklch(45% 0.009 159.3)",
+          "oklch(55% 0.009 159.3)",
+          "oklch(65% 0.009 159.3)",
+          "oklch(80% 0.009 159.3)",
+          "oklch(95% 0.009 159.3)"
+        ]
+      },
+      "noc-pole": {
+        "role": "neutral",
+        "displayName": "Nocne pole",
+        "canonical": "#1E2420",
+        "tonalRamp": [
+          "oklch(15% 0.011 156.3)",
+          "oklch(25% 0.011 156.3)",
+          "oklch(35% 0.011 156.3)",
+          "oklch(45% 0.011 156.3)",
+          "oklch(55% 0.011 156.3)",
+          "oklch(65% 0.011 156.3)",
+          "oklch(80% 0.011 156.3)",
+          "oklch(95% 0.011 156.3)"
+        ]
+      },
+      "noc-podklad": {
+        "role": "neutral",
+        "displayName": "Nocny podkład",
+        "canonical": "#242B27",
+        "tonalRamp": [
+          "oklch(15% 0.012 160.5)",
+          "oklch(25% 0.012 160.5)",
+          "oklch(35% 0.012 160.5)",
+          "oklch(45% 0.012 160.5)",
+          "oklch(55% 0.012 160.5)",
+          "oklch(65% 0.012 160.5)",
+          "oklch(80% 0.012 160.5)",
+          "oklch(95% 0.012 160.5)"
+        ]
+      },
+      "noc-linia": {
+        "role": "neutral",
+        "displayName": "Nocna linia",
+        "canonical": "#262E2A",
+        "tonalRamp": [
+          "oklch(15% 0.013 163.9)",
+          "oklch(25% 0.013 163.9)",
+          "oklch(35% 0.013 163.9)",
+          "oklch(45% 0.013 163.9)",
+          "oklch(55% 0.013 163.9)",
+          "oklch(65% 0.013 163.9)",
+          "oklch(80% 0.013 163.9)",
+          "oklch(95% 0.013 163.9)"
+        ]
+      },
+      "noc-krawedz": {
+        "role": "neutral",
+        "displayName": "Nocna krawędź",
+        "canonical": "#2B332F",
+        "tonalRamp": [
+          "oklch(15% 0.013 164.0)",
+          "oklch(25% 0.013 164.0)",
+          "oklch(35% 0.013 164.0)",
+          "oklch(45% 0.013 164.0)",
+          "oklch(55% 0.013 164.0)",
+          "oklch(65% 0.013 164.0)",
+          "oklch(80% 0.013 164.0)",
+          "oklch(95% 0.013 164.0)"
+        ]
+      },
+      "noc-krawedz-mocna": {
+        "role": "neutral",
+        "displayName": "Nocna mocna krawędź",
+        "canonical": "#3A4540",
+        "tonalRamp": [
+          "oklch(15% 0.017 166.3)",
+          "oklch(25% 0.017 166.3)",
+          "oklch(35% 0.017 166.3)",
+          "oklch(45% 0.017 166.3)",
+          "oklch(55% 0.017 166.3)",
+          "oklch(65% 0.017 166.3)",
+          "oklch(80% 0.017 166.3)",
+          "oklch(95% 0.017 166.3)"
+        ]
+      },
+      "noc-krawedz-pola": {
+        "role": "neutral",
+        "displayName": "Nocna krawędź pola",
+        "canonical": "#4D5953",
+        "tonalRamp": [
+          "oklch(15% 0.018 164.1)",
+          "oklch(25% 0.018 164.1)",
+          "oklch(35% 0.018 164.1)",
+          "oklch(45% 0.018 164.1)",
+          "oklch(55% 0.018 164.1)",
+          "oklch(65% 0.018 164.1)",
+          "oklch(80% 0.018 164.1)",
+          "oklch(95% 0.018 164.1)"
+        ]
+      },
+      "noc-tekst": {
+        "role": "neutral",
+        "displayName": "Tekst nocny",
+        "canonical": "#E6EBE7",
+        "tonalRamp": [
+          "oklch(15% 0.008 151.9)",
+          "oklch(25% 0.008 151.9)",
+          "oklch(35% 0.008 151.9)",
+          "oklch(45% 0.008 151.9)",
+          "oklch(55% 0.008 151.9)",
+          "oklch(65% 0.008 151.9)",
+          "oklch(80% 0.008 151.9)",
+          "oklch(95% 0.008 151.9)"
+        ]
+      },
+      "noc-mocny": {
+        "role": "neutral",
+        "displayName": "Tekst nocny mocny",
+        "canonical": "#F4F7F5",
+        "tonalRamp": [
+          "oklch(15% 0.004 157.2)",
+          "oklch(25% 0.004 157.2)",
+          "oklch(35% 0.004 157.2)",
+          "oklch(45% 0.004 157.2)",
+          "oklch(55% 0.004 157.2)",
+          "oklch(65% 0.004 157.2)",
+          "oklch(80% 0.004 157.2)",
+          "oklch(95% 0.004 157.2)"
+        ]
+      },
+      "noc-tekst-2": {
+        "role": "neutral",
+        "displayName": "Tekst nocny drugorzędny",
+        "canonical": "#C6CFCA",
+        "tonalRamp": [
+          "oklch(15% 0.012 162.0)",
+          "oklch(25% 0.012 162.0)",
+          "oklch(35% 0.012 162.0)",
+          "oklch(45% 0.012 162.0)",
+          "oklch(55% 0.012 162.0)",
+          "oklch(65% 0.012 162.0)",
+          "oklch(80% 0.012 162.0)",
+          "oklch(95% 0.012 162.0)"
+        ]
+      },
+      "noc-tekst-3": {
+        "role": "neutral",
+        "displayName": "Etykieta nocna",
+        "canonical": "#9AA6A0",
+        "tonalRamp": [
+          "oklch(15% 0.016 164.5)",
+          "oklch(25% 0.016 164.5)",
+          "oklch(35% 0.016 164.5)",
+          "oklch(45% 0.016 164.5)",
+          "oklch(55% 0.016 164.5)",
+          "oklch(65% 0.016 164.5)",
+          "oklch(80% 0.016 164.5)",
+          "oklch(95% 0.016 164.5)"
+        ]
+      },
+      "akcent-niebieski-jasny": {
+        "role": "primary",
+        "displayName": "Akcent niebieski jasny",
+        "canonical": "#1F6FB2",
+        "tonalRamp": [
+          "oklch(15% 0.129 248.8)",
+          "oklch(25% 0.129 248.8)",
+          "oklch(35% 0.129 248.8)",
+          "oklch(45% 0.129 248.8)",
+          "oklch(55% 0.129 248.8)",
+          "oklch(65% 0.129 248.8)",
+          "oklch(80% 0.129 248.8)",
+          "oklch(95% 0.129 248.8)"
+        ]
+      },
+      "akcent-niebieski-ciemny": {
+        "role": "primary",
+        "displayName": "Akcent niebieski ciemny",
+        "canonical": "#6CB4EE",
+        "tonalRamp": [
+          "oklch(15% 0.111 244.4)",
+          "oklch(25% 0.111 244.4)",
+          "oklch(35% 0.111 244.4)",
+          "oklch(45% 0.111 244.4)",
+          "oklch(55% 0.111 244.4)",
+          "oklch(65% 0.111 244.4)",
+          "oklch(80% 0.111 244.4)",
+          "oklch(95% 0.111 244.4)"
+        ]
+      },
+      "akcent-zielony-jasny": {
+        "role": "primary",
+        "displayName": "Akcent zielony jasny",
+        "canonical": "#1E7A47",
+        "tonalRamp": [
+          "oklch(15% 0.116 154.0)",
+          "oklch(25% 0.116 154.0)",
+          "oklch(35% 0.116 154.0)",
+          "oklch(45% 0.116 154.0)",
+          "oklch(55% 0.116 154.0)",
+          "oklch(65% 0.116 154.0)",
+          "oklch(80% 0.116 154.0)",
+          "oklch(95% 0.116 154.0)"
+        ]
+      },
+      "akcent-zielony-ciemny": {
+        "role": "primary",
+        "displayName": "Akcent zielony ciemny",
+        "canonical": "#63CB91",
+        "tonalRamp": [
+          "oklch(15% 0.129 157.0)",
+          "oklch(25% 0.129 157.0)",
+          "oklch(35% 0.129 157.0)",
+          "oklch(45% 0.129 157.0)",
+          "oklch(55% 0.129 157.0)",
+          "oklch(65% 0.129 157.0)",
+          "oklch(80% 0.129 157.0)",
+          "oklch(95% 0.129 157.0)"
+        ]
+      },
+      "akcent-szary-jasny": {
+        "role": "primary",
+        "displayName": "Akcent szary jasny",
+        "canonical": "#4F5967",
+        "tonalRamp": [
+          "oklch(15% 0.026 256.8)",
+          "oklch(25% 0.026 256.8)",
+          "oklch(35% 0.026 256.8)",
+          "oklch(45% 0.026 256.8)",
+          "oklch(55% 0.026 256.8)",
+          "oklch(65% 0.026 256.8)",
+          "oklch(80% 0.026 256.8)",
+          "oklch(95% 0.026 256.8)"
+        ]
+      },
+      "akcent-szary-ciemny": {
+        "role": "primary",
+        "displayName": "Akcent szary ciemny",
+        "canonical": "#A9B2BC",
+        "tonalRamp": [
+          "oklch(15% 0.018 250.9)",
+          "oklch(25% 0.018 250.9)",
+          "oklch(35% 0.018 250.9)",
+          "oklch(45% 0.018 250.9)",
+          "oklch(55% 0.018 250.9)",
+          "oklch(65% 0.018 250.9)",
+          "oklch(80% 0.018 250.9)",
+          "oklch(95% 0.018 250.9)"
+        ]
+      },
+      "akcent-pomaranczowy-jasny": {
+        "role": "primary",
+        "displayName": "Akcent pomaranczowy jasny",
+        "canonical": "#A84C15",
+        "tonalRamp": [
+          "oklch(15% 0.137 46.3)",
+          "oklch(25% 0.137 46.3)",
+          "oklch(35% 0.137 46.3)",
+          "oklch(45% 0.137 46.3)",
+          "oklch(55% 0.137 46.3)",
+          "oklch(65% 0.137 46.3)",
+          "oklch(80% 0.137 46.3)",
+          "oklch(95% 0.137 46.3)"
+        ]
+      },
+      "akcent-pomaranczowy-ciemny": {
+        "role": "primary",
+        "displayName": "Akcent pomaranczowy ciemny",
+        "canonical": "#F29A55",
+        "tonalRamp": [
+          "oklch(15% 0.135 56.9)",
+          "oklch(25% 0.135 56.9)",
+          "oklch(35% 0.135 56.9)",
+          "oklch(45% 0.135 56.9)",
+          "oklch(55% 0.135 56.9)",
+          "oklch(65% 0.135 56.9)",
+          "oklch(80% 0.135 56.9)",
+          "oklch(95% 0.135 56.9)"
+        ]
+      },
+      "akcent-zolty-jasny": {
+        "role": "primary",
+        "displayName": "Akcent zolty jasny",
+        "canonical": "#7F6100",
+        "tonalRamp": [
+          "oklch(15% 0.104 87.4)",
+          "oklch(25% 0.104 87.4)",
+          "oklch(35% 0.104 87.4)",
+          "oklch(45% 0.104 87.4)",
+          "oklch(55% 0.104 87.4)",
+          "oklch(65% 0.104 87.4)",
+          "oklch(80% 0.104 87.4)",
+          "oklch(95% 0.104 87.4)"
+        ]
+      },
+      "akcent-zolty-ciemny": {
+        "role": "primary",
+        "displayName": "Akcent zolty ciemny",
+        "canonical": "#E8C547",
+        "tonalRamp": [
+          "oklch(15% 0.145 93.2)",
+          "oklch(25% 0.145 93.2)",
+          "oklch(35% 0.145 93.2)",
+          "oklch(45% 0.145 93.2)",
+          "oklch(55% 0.145 93.2)",
+          "oklch(65% 0.145 93.2)",
+          "oklch(80% 0.145 93.2)",
+          "oklch(95% 0.145 93.2)"
+        ]
+      },
+      "farba-niebieski": {
+        "role": "secondary",
+        "displayName": "Farba niebieski",
+        "canonical": "#142A45",
+        "tonalRamp": [
+          "oklch(15% 0.057 254.6)",
+          "oklch(25% 0.057 254.6)",
+          "oklch(35% 0.057 254.6)",
+          "oklch(45% 0.057 254.6)",
+          "oklch(55% 0.057 254.6)",
+          "oklch(65% 0.057 254.6)",
+          "oklch(80% 0.057 254.6)",
+          "oklch(95% 0.057 254.6)"
+        ]
+      },
+      "farba-zielony": {
+        "role": "secondary",
+        "displayName": "Farba zielony",
+        "canonical": "#13332B",
+        "tonalRamp": [
+          "oklch(15% 0.041 174.7)",
+          "oklch(25% 0.041 174.7)",
+          "oklch(35% 0.041 174.7)",
+          "oklch(45% 0.041 174.7)",
+          "oklch(55% 0.041 174.7)",
+          "oklch(65% 0.041 174.7)",
+          "oklch(80% 0.041 174.7)",
+          "oklch(95% 0.041 174.7)"
+        ]
+      },
+      "farba-szary": {
+        "role": "secondary",
+        "displayName": "Farba szary",
+        "canonical": "#23272B",
+        "tonalRamp": [
+          "oklch(15% 0.009 248.2)",
+          "oklch(25% 0.009 248.2)",
+          "oklch(35% 0.009 248.2)",
+          "oklch(45% 0.009 248.2)",
+          "oklch(55% 0.009 248.2)",
+          "oklch(65% 0.009 248.2)",
+          "oklch(80% 0.009 248.2)",
+          "oklch(95% 0.009 248.2)"
+        ]
+      },
+      "farba-pomaranczowy": {
+        "role": "secondary",
+        "displayName": "Farba pomaranczowy",
+        "canonical": "#3A2417",
+        "tonalRamp": [
+          "oklch(15% 0.040 51.1)",
+          "oklch(25% 0.040 51.1)",
+          "oklch(35% 0.040 51.1)",
+          "oklch(45% 0.040 51.1)",
+          "oklch(55% 0.040 51.1)",
+          "oklch(65% 0.040 51.1)",
+          "oklch(80% 0.040 51.1)",
+          "oklch(95% 0.040 51.1)"
+        ]
+      },
+      "farba-zolty": {
+        "role": "secondary",
+        "displayName": "Farba zolty",
+        "canonical": "#302D10",
+        "tonalRamp": [
+          "oklch(15% 0.045 103.4)",
+          "oklch(25% 0.045 103.4)",
+          "oklch(35% 0.045 103.4)",
+          "oklch(45% 0.045 103.4)",
+          "oklch(55% 0.045 103.4)",
+          "oklch(65% 0.045 103.4)",
+          "oklch(80% 0.045 103.4)",
+          "oklch(95% 0.045 103.4)"
+        ]
+      },
+      "farba-tekst-niebieski": {
+        "role": "secondary",
+        "displayName": "Farba tekst niebieski",
+        "canonical": "#E8EEF6",
+        "tonalRamp": [
+          "oklch(15% 0.013 255.5)",
+          "oklch(25% 0.013 255.5)",
+          "oklch(35% 0.013 255.5)",
+          "oklch(45% 0.013 255.5)",
+          "oklch(55% 0.013 255.5)",
+          "oklch(65% 0.013 255.5)",
+          "oklch(80% 0.013 255.5)",
+          "oklch(95% 0.013 255.5)"
+        ]
+      },
+      "farba-aktywna-niebieski": {
+        "role": "secondary",
+        "displayName": "Farba aktywna niebieski",
+        "canonical": "#24466E",
+        "tonalRamp": [
+          "oklch(15% 0.079 253.8)",
+          "oklch(25% 0.079 253.8)",
+          "oklch(35% 0.079 253.8)",
+          "oklch(45% 0.079 253.8)",
+          "oklch(55% 0.079 253.8)",
+          "oklch(65% 0.079 253.8)",
+          "oklch(80% 0.079 253.8)",
+          "oklch(95% 0.079 253.8)"
+        ]
+      },
+      "stan-ok-jasny": {
+        "role": "neutral",
+        "displayName": "Stan ok jasny",
+        "canonical": "#1A6838",
+        "tonalRamp": [
+          "oklch(15% 0.107 151.9)",
+          "oklch(25% 0.107 151.9)",
+          "oklch(35% 0.107 151.9)",
+          "oklch(45% 0.107 151.9)",
+          "oklch(55% 0.107 151.9)",
+          "oklch(65% 0.107 151.9)",
+          "oklch(80% 0.107 151.9)",
+          "oklch(95% 0.107 151.9)"
+        ]
+      },
+      "stan-ok-tlo-jasny": {
+        "role": "neutral",
+        "displayName": "Stan ok tlo jasny",
+        "canonical": "#DDF0E3",
+        "tonalRamp": [
+          "oklch(15% 0.027 156.0)",
+          "oklch(25% 0.027 156.0)",
+          "oklch(35% 0.027 156.0)",
+          "oklch(45% 0.027 156.0)",
+          "oklch(55% 0.027 156.0)",
+          "oklch(65% 0.027 156.0)",
+          "oklch(80% 0.027 156.0)",
+          "oklch(95% 0.027 156.0)"
+        ]
+      },
+      "stan-uwaga-jasny": {
+        "role": "neutral",
+        "displayName": "Stan uwaga jasny",
+        "canonical": "#6B4800",
+        "tonalRamp": [
+          "oklch(15% 0.090 77.0)",
+          "oklch(25% 0.090 77.0)",
+          "oklch(35% 0.090 77.0)",
+          "oklch(45% 0.090 77.0)",
+          "oklch(55% 0.090 77.0)",
+          "oklch(65% 0.090 77.0)",
+          "oklch(80% 0.090 77.0)",
+          "oklch(95% 0.090 77.0)"
+        ]
+      },
+      "stan-uwaga-tlo-jasny": {
+        "role": "neutral",
+        "displayName": "Stan uwaga tlo jasny",
+        "canonical": "#F7EDD0",
+        "tonalRamp": [
+          "oklch(15% 0.040 91.2)",
+          "oklch(25% 0.040 91.2)",
+          "oklch(35% 0.040 91.2)",
+          "oklch(45% 0.040 91.2)",
+          "oklch(55% 0.040 91.2)",
+          "oklch(65% 0.040 91.2)",
+          "oklch(80% 0.040 91.2)",
+          "oklch(95% 0.040 91.2)"
+        ]
+      },
+      "stan-zle-jasny": {
+        "role": "neutral",
+        "displayName": "Stan zle jasny",
+        "canonical": "#982227",
+        "tonalRamp": [
+          "oklch(15% 0.154 24.0)",
+          "oklch(25% 0.154 24.0)",
+          "oklch(35% 0.154 24.0)",
+          "oklch(45% 0.154 24.0)",
+          "oklch(55% 0.154 24.0)",
+          "oklch(65% 0.154 24.0)",
+          "oklch(80% 0.154 24.0)",
+          "oklch(95% 0.154 24.0)"
+        ]
+      },
+      "stan-zle-tlo-jasny": {
+        "role": "neutral",
+        "displayName": "Stan zle tlo jasny",
+        "canonical": "#FAE2E2",
+        "tonalRamp": [
+          "oklch(15% 0.026 17.6)",
+          "oklch(25% 0.026 17.6)",
+          "oklch(35% 0.026 17.6)",
+          "oklch(45% 0.026 17.6)",
+          "oklch(55% 0.026 17.6)",
+          "oklch(65% 0.026 17.6)",
+          "oklch(80% 0.026 17.6)",
+          "oklch(95% 0.026 17.6)"
+        ]
+      },
+      "blad-jasny": {
+        "role": "neutral",
+        "displayName": "Blad jasny",
+        "canonical": "#A3262C",
+        "tonalRamp": [
+          "oklch(15% 0.160 23.6)",
+          "oklch(25% 0.160 23.6)",
+          "oklch(35% 0.160 23.6)",
+          "oklch(45% 0.160 23.6)",
+          "oklch(55% 0.160 23.6)",
+          "oklch(65% 0.160 23.6)",
+          "oklch(80% 0.160 23.6)",
+          "oklch(95% 0.160 23.6)"
+        ]
+      },
+      "blad-ciemny": {
+        "role": "neutral",
+        "displayName": "Blad ciemny",
+        "canonical": "#F5A9A6",
+        "tonalRamp": [
+          "oklch(15% 0.090 21.8)",
+          "oklch(25% 0.090 21.8)",
+          "oklch(35% 0.090 21.8)",
+          "oklch(45% 0.090 21.8)",
+          "oklch(55% 0.090 21.8)",
+          "oklch(65% 0.090 21.8)",
+          "oklch(80% 0.090 21.8)",
+          "oklch(95% 0.090 21.8)"
+        ]
+      },
+      "niebezpieczny": {
+        "role": "neutral",
+        "displayName": "Niebezpieczny",
+        "canonical": "#C4343A",
+        "tonalRamp": [
+          "oklch(15% 0.160 23.4)",
+          "oklch(25% 0.160 23.4)",
+          "oklch(35% 0.160 23.4)",
+          "oklch(45% 0.160 23.4)",
+          "oklch(55% 0.160 23.4)",
+          "oklch(65% 0.160 23.4)",
+          "oklch(80% 0.160 23.4)",
+          "oklch(95% 0.160 23.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Powitanie pustej rozmowy (30px ≤600px)."
+      },
+      "headline": {
+        "displayName": "Nagłówek widoku",
+        "purpose": "Tytuły Modele / Ustawienia; okna 23px, małe okna 21px."
+      },
+      "title": {
+        "displayName": "Tytuł",
+        "purpose": "Nazwa modelu w nagłówku czatu, sekcje Ustawień (20px), panel parametrów."
+      },
+      "body-druk": {
+        "displayName": "Druk",
+        "purpose": "Odpowiedzi modelu, maks. 68ch (17px ≤600px)."
+      },
+      "body": {
+        "displayName": "Interfejs",
+        "purpose": "Tekst interfejsu; pytanie użytkownika 16px."
+      },
+      "label": {
+        "displayName": "Etykieta pola",
+        "purpose": "Wersaliki nazywające pole danych, kolumnę lub grupę; nigdy nadtytuł."
+      },
+      "dane": {
+        "displayName": "Dane",
+        "purpose": "Wartości pomiarów z cyframi tabelarycznymi."
+      },
+      "kod": {
+        "displayName": "Kod",
+        "purpose": "Bloki kodu i maska tokenu."
+      }
+    },
+    "shadows": [
+      {
+        "name": "cien-jasny",
+        "value": "0 18px 44px rgba(24,40,32,.16), 0 2px 6px rgba(24,40,32,.08)",
+        "purpose": "--cien w jasnym motywie: okna, podpowiedzi, wysunięte panele, karta instalacji."
+      },
+      {
+        "name": "cien-ciemny",
+        "value": "0 18px 48px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3)",
+        "purpose": "--cien w ciemnym motywie."
+      },
+      {
+        "name": "oddech-pola",
+        "value": "0 2px 10px rgba(0,0,0,.06)",
+        "purpose": "Tylko pole wiadomości."
+      },
+      {
+        "name": "obwodka-fokusu",
+        "value": "0 0 0 3px var(--akcent-tlo)",
+        "purpose": "Fokus pól tekstowych i pola wiadomości."
+      },
+      {
+        "name": "obwodka-stempla",
+        "value": "inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent)",
+        "purpose": "Każda plakietka-stempel."
+      }
+    ],
+    "motion": [
+      {
+        "name": "przejscie-koloru",
+        "value": ".15s ease-out",
+        "purpose": "Hover i fokus przycisków i pól."
+      },
+      {
+        "name": "wysuniecie-menu",
+        "value": ".25s cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Panel boczny jako szuflada ≤900px."
+      },
+      {
+        "name": "obrot-ladowanie",
+        "value": "6s linear infinite",
+        "purpose": "Rozeta pieczęci przy ładowaniu modelu."
+      },
+      {
+        "name": "obrot-generowanie",
+        "value": "14s linear infinite",
+        "purpose": "Rozeta pieczęci podczas generowania."
+      },
+      {
+        "name": "przesuw-postepu",
+        "value": "1.6s cubic-bezier(.4, 0, .2, 1) infinite",
+        "purpose": "Pasek nieokreślonego postępu."
+      },
+      {
+        "name": "ogranicz-ruch",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Rozeta stoi (ładowanie = przerywana kreska), paski kreskowane statycznie, bez migania."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "naglowek-zwarty",
+        "value": "1320px"
+      },
+      {
+        "name": "parametry-nakladka",
+        "value": "1100px"
+      },
+      {
+        "name": "szuflada",
+        "value": "900px"
+      },
+      {
+        "name": "waski",
+        "value": "600px"
+      },
+      {
+        "name": "kontener-tabeli",
+        "value": "1150px"
+      },
+      {
+        "name": "kontener-wynikow",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Przycisk główny",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Jedno działanie główne w danym miejscu: Załaduj, Zapisz, Instaluj.",
+      "html": "<button class=\"ds-btn-p\">Załaduj</button>",
+      "css": ".ds-btn-p{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--promien,6px);border:1px solid var(--akcent,#1F6FB2);background:var(--akcent,#1F6FB2);color:var(--na-akcencie,#fff);font:600 14px/1.2 'Libre Franklin',system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out}.ds-btn-p:hover{background:var(--akcent-hover,#185A92);border-color:var(--akcent-hover,#185A92)}.ds-btn-p:focus-visible{outline:2px solid var(--akcent-hover,#185A92);outline-offset:2px}"
+    },
+    {
+      "name": "Przycisk domyślny",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Działania drugorzędne: Wyładuj, Więcej, Anuluj.",
+      "html": "<button class=\"ds-btn-d\">Wyładuj</button>",
+      "css": ".ds-btn-d{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:var(--promien,6px);border:1px solid var(--krawedz-mocna,#B7C1B5);background:var(--pole,#FBFCFA);color:var(--tekst,#18201C);font:500 14px/1.2 'Libre Franklin',system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out}.ds-btn-d:hover{background:var(--pole-hover,#EEF2ED)}.ds-btn-d:focus-visible{outline:2px solid var(--akcent-hover,#185A92);outline-offset:2px}"
+    },
+    {
+      "name": "Przycisk-duch",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Akcje pod odpowiedzią (Ponów, Kopiuj, Przeczytaj) i ikony w nagłówkach.",
+      "html": "<button class=\"ds-btn-g\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2\"/><path d=\"M5 15V5a2 2 0 0 1 2-2h10\"/></svg>Kopiuj</button>",
+      "css": ".ds-btn-g{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--promien,6px);border:1px solid transparent;background:transparent;color:var(--tekst-25,#3F4B45);font:500 14px/1.2 'Libre Franklin',system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out}.ds-btn-g:hover{background:var(--hover,#E3E9E2);color:var(--tekst,#18201C)}.ds-btn-g:focus-visible{outline:2px solid var(--akcent-hover,#185A92);outline-offset:2px}"
+    },
+    {
+      "name": "Pole tekstowe",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Pola formularzy i panelu parametrów; fokus to akcent z obwódką akcent-tlo.",
+      "html": "<input class=\"ds-pole\" placeholder=\"Nazwa szablonu\">",
+      "css": ".ds-pole{height:36px;padding:0 10px;border-radius:var(--promien,6px);border:1px solid var(--krawedz-mocna,#B7C1B5);background:var(--pole,#FBFCFA);color:var(--tekst,#18201C);font:400 14px 'Libre Franklin',system-ui,sans-serif;caret-color:var(--akcent,#1F6FB2)}.ds-pole::placeholder{color:var(--tekst-3,#52605A)}.ds-pole:focus{outline:none;border-color:var(--akcent,#1F6FB2);box-shadow:0 0 0 3px var(--akcent-tlo,#DEEAF4)}"
+    },
+    {
+      "name": "Plakietka-stempel",
+      "kind": "chip",
+      "refersTo": "badge-stamp",
+      "description": "Neutralne stemple; kolor tylko dla stanów (ok/uwaga/źle) i plakietki 'polski'.",
+      "html": "<span class=\"ds-pl\">bez odmów</span> <span class=\"ds-pl ds-pl-ok\">pasuje do sprzętu</span> <span class=\"ds-pl ds-pl-polski\">polski</span>",
+      "css": ".ds-pl{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:4px;font:600 12px 'Libre Franklin',system-ui,sans-serif;white-space:nowrap;background:var(--powierzchnia-2,#E1E7E0);color:var(--tekst-2,#36423C);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}.ds-pl-ok{background:var(--p-ok-tlo,#DDF0E3);color:var(--p-ok-tekst,#1A6838)}.ds-pl-polski{background:var(--akcent-tlo,#DEEAF4);color:var(--tekst,#18201C)}"
+    },
+    {
+      "name": "Nawigacja w farbie",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Panel boczny w farbie zabezpieczającej, z rozetą giloszową w rogu.",
+      "html": "<nav class=\"ds-farba\"><a class=\"ds-nav ds-nav-on\" href=\"#\">Czat</a><a class=\"ds-nav\" href=\"#\">Modele</a><a class=\"ds-nav\" href=\"#\">Ustawienia</a></nav>",
+      "css": ".ds-farba{display:flex;flex-direction:column;gap:2px;width:236px;padding:14px;background:var(--farba,#142A45);position:relative;overflow:hidden;isolation:isolate}.ds-farba::after{content:\"\";position:absolute;z-index:-1;right:-110px;bottom:-110px;width:320px;height:320px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 7px,color-mix(in srgb,var(--farba-tekst,#E8EEF6) 9%,transparent) 7px 8px),repeating-conic-gradient(from 0deg,transparent 0 5deg,color-mix(in srgb,var(--farba-tekst,#E8EEF6) 5%,transparent) 5deg 6deg)}.ds-nav{display:flex;align-items:center;height:40px;padding:0 10px;border-radius:6px;color:color-mix(in srgb,var(--farba-tekst,#E8EEF6) 82%,transparent);text-decoration:none;font:500 14px 'Libre Franklin',system-ui,sans-serif}.ds-nav:hover{background:var(--farba-hover,#1E3C60);color:var(--farba-tekst,#E8EEF6)}.ds-nav-on{background:var(--farba-aktywna,#24466E);color:var(--farba-tekst,#E8EEF6)}.ds-nav:focus-visible{outline:2px solid var(--farba-tekst,#E8EEF6);outline-offset:2px}"
+    },
+    {
+      "name": "Pieczęć-rozeta",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Sygnatura: stan modelu z dowodem weryfikacji w wierszu stanu.",
+      "html": "<div class=\"ds-piecz-w\"><svg class=\"ds-piecz\" viewBox=\"0 0 48 48\"><g class=\"ds-roz\"><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(0 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(30 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(60 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(90 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(120 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"20\" ry=\"7\" transform=\"rotate(150 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"15\" ry=\"5\" transform=\"rotate(15 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"15\" ry=\"5\" transform=\"rotate(75 24 24)\"/><ellipse cx=\"24\" cy=\"24\" rx=\"15\" ry=\"5\" transform=\"rotate(135 24 24)\"/></g><circle class=\"ds-obw\" cx=\"24\" cy=\"24\" r=\"22.5\"/><circle class=\"ds-sr\" cx=\"24\" cy=\"24\" r=\"9\"/><path class=\"ds-znak\" d=\"M19.8 24.2l3 3 5.6-6\"/></svg><div><div class=\"ds-nazwa\">Bielik-11B-v2.3-Instruct</div><div class=\"ds-stan\">gotowy · Q4_K_M · llama.cpp · zweryfikowano SHA-256 21.10.2026</div></div></div>",
+      "css": ".ds-piecz-w{display:flex;gap:16px;align-items:center}.ds-piecz{width:46px;height:46px;color:var(--akcent,#1F6FB2);overflow:visible}.ds-roz{fill:none;stroke:currentColor;stroke-width:.7;opacity:.7;transform-origin:24px 24px}.ds-piecz-w:hover .ds-roz{animation:ds-obrot 14s linear infinite}.ds-obw{fill:none;stroke:currentColor;stroke-width:1.2}.ds-sr{fill:var(--tlo,#EDF1EC);stroke:currentColor}.ds-znak{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ds-nazwa{font:600 19px/1.25 Spectral,Georgia,serif;color:var(--tekst-mocny,#0E1411)}.ds-stan{font:400 13px 'Libre Franklin',system-ui,sans-serif;color:var(--tekst-2,#36423C)}@keyframes ds-obrot{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.ds-piecz-w:hover .ds-roz{animation:none;stroke-dasharray:2 2}}"
+    },
+    {
+      "name": "Sekcja na podwójnej linii",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Zamiast karty: sekcja Ustawień lub tabela Modeli otwarta podwójną linią drukarską.",
+      "html": "<section class=\"ds-sekcja\"><h2>Wygląd</h2><p class=\"ds-dop\">Motyw i kolor akcentu.</p></section>",
+      "css": ".ds-sekcja{display:flex;flex-direction:column;gap:14px;padding:22px 0 10px;border-top:3px double var(--krawedz-mocna,#B7C1B5)}.ds-sekcja h2{margin:0;font:600 20px/1.3 Spectral,Georgia,serif;color:var(--tekst-mocny,#0E1411)}.ds-dop{margin:0;font:400 13px 'Libre Franklin',system-ui,sans-serif;color:var(--tekst-3,#52605A)}"
+    },
+    {
+      "name": "Pytanie i odpowiedź",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Pytanie: linia akcentu i etykieta 'Ty'; odpowiedź: Spectral 18px.",
+      "html": "<div class=\"ds-ty\">Jak zrobić pierogi ruskie?</div><div class=\"ds-odp\">Klasyczne nadzienie to ziemniaki, twaróg i cebula.</div>",
+      "css": ".ds-ty{border-left:1px solid var(--akcent,#1F6FB2);padding:2px 0 2px 16px;font:400 16px/1.6 'Libre Franklin',system-ui,sans-serif;color:var(--tekst,#18201C);margin:0 0 30px 46px}.ds-ty::before{content:\"Ty\";display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tekst-3,#52605A);margin-bottom:2px}.ds-odp{font:400 18px/1.72 Spectral,Georgia,serif;color:var(--tekst,#18201C);max-width:68ch}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Papiery wartościowe",
+    "overview": "CzatAI wygląda jak dokument z zabezpieczeniami: paszport, papier wartościowy, druk sprawdzony pod lupą. Prywatność i weryfikacja są widoczne. Model, który rozmawia, jest podpisany jak właściciel dokumentu (nazwa szeryfem), obok stoi pieczęć-rozeta pokazująca jego stan, a w wierszu stanu jest dowód: format, silnik i „zweryfikowano SHA-256 <data>”. Świat odrzuca domyślny klon czatu z chmury, czyli szary panel, kolumnę na środku i brak informacji o pochodzeniu modelu.\n\nMateriałem jest papier. W motywie jasnym to blady, chłodny papier szałwiowy, celowo nie kremowy. W ciemnym to nocny atrament z zielonkawym odcieniem. Panel boczny jest zawsze ciemny, w „farbie zabezpieczającej”, której odcień wynika z akcentu wybranego przez użytkownika. W rogu panelu leży jedyny wzór w całym świecie: rozeta giloszowa. Gęstość jest operacyjna. Rozmowa dostaje kolumnę 760 px i szeryfowy krój do czytania, a stan modelu, pomiary i parametry mieszczą się zwięźle wokół niej jako dane z etykietą.\n\nSekcje i listy rozdziela się drukiem, a nie pudełkami. Cienkie linie, podwójna linia drukarska (3px double) nad sekcjami Ustawień i tabelami Modeli oraz plakietki w formie stempli zastępują karty. Akcent jest na działaniach, linkach, fokusie, pieczęci i postępie. Nigdy nie jest tłem powierzchni.",
+    "keyCharacteristics": [
+      "Chłodny papier szałwiowy (jasny) albo nocny atrament (ciemny); panel boczny zawsze w ciemnej farbie zabezpieczającej, której odcień wynika z akcentu.",
+      "Spectral w nagłówkach, nazwach modeli i odpowiedziach modelu, Libre Franklin w interfejsie; oba kroje są hostowane lokalnie.",
+      "Pieczęć-rozeta jako sygnatura stanu modelu, z tekstowym dowodem weryfikacji.",
+      "Linie zamiast kart: 1px między elementami, podwójna 3px na początku sekcji.",
+      "Pięć akcentów wybieranych przez użytkownika, każdy z osobną wartością dla każdego motywu (WCAG AA).",
+      "Ruch tylko jako informacja o stanie; przy „ogranicz ruch” każdy ruch ma statyczny odpowiednik."
+    ],
+    "rules": [
+      {
+        "name": "Zasada farby z akcentu",
+        "body": "Odcień panelu bocznego zawsze wynika z wybranego akcentu. Nowy akcent wymaga kompletu `--akcent*` dla obu motywów i kompletu `--farba*`.",
+        "section": "colors"
+      },
+      {
+        "name": "Zasada akcentu na działaniu",
+        "body": "Akcent zaznacza to, co można zrobić, co ma fokus i jaki jest stan. Nie wypełnia powierzchni, nagłówków ani dekoracji.",
+        "section": "colors"
+      },
+      {
+        "name": "Zasada kontrastu w każdym akcencie",
+        "body": "Każda para akcentu i tła spełnia WCAG AA w obu motywach, także gdy akcent jest kolorem linku. Dlatego akcenty w jasnym motywie są przyciemnione (np. żółty `#7F6100`).",
+        "section": "colors"
+      },
+      {
+        "name": "Zasada dwóch głosów",
+        "body": "Treść pisze Spectral, a obsługę interfejsu Libre Franklin. Szeryf nie trafia na przyciski ani etykiety, a bezszeryfowy nie trafia do odpowiedzi modelu.",
+        "section": "typography"
+      },
+      {
+        "name": "Zasada cyfr w kolumnie",
+        "body": "Wszystkie pomiary, rozmiary i liczniki używają `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "Zasada etykiety pola",
+        "body": "Wersaliki ze światłem 0.1em służą wyłącznie do nazwania pola danych, kolumny albo grupy. Nie są ozdobnym nadtytułem nad nagłówkiem.",
+        "section": "typography"
+      },
+      {
+        "name": "Zasada płaskiego druku",
+        "body": "W spoczynku powierzchnie leżą na papierze płasko. Cień oznacza warstwę nad dokumentem, a nie ważność.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** stawiaj nowe sekcje widoków na podwójnej linii 3px `--krawedz-mocna` z tytułem Spectral 600 20px, a nie w pudełku.",
+      "**Do** pokazuj stan modelu pieczęcią i dowodem w tekście (format, silnik, „zweryfikowano SHA-256 <data>”, tok/s). Każdy ruch pieczęci musi mieć statyczny odpowiednik przy „ogranicz ruch”.",
+      "**Do** składaj tekst modelu krojem Spectral 18px/1.72 o szerokości do 68ch, a interfejs krojem Libre Franklin 14–15px.",
+      "**Do** dodając akcent, definiuj `--akcent`, `--akcent-hover`, `--akcent-tlo`, `--akcent-krawedz` dla obu motywów, `--farba*` dla panelu oraz próbkę w Ustawieniach. Sprawdź kontrast AA.",
+      "**Do** dawaj plakietkom formę stempla (4px, 22px, obwódka `currentColor` 22%) i neutralny kolor, chyba że plakietka oznacza stan albo „polski”.",
+      "**Do** dawaj celom pod wskaźnikiem dotykowym co najmniej 44px.",
+      "**Do** w wąskich kontenerach zamieniaj tabele na wiersze z etykietami zamiast przewijania w bok."
+    ],
+    "donts": [
+      "**Don't** używaj kremowego, ciepłego papieru. Jasny motyw to chłodna szałwia (`#EDF1EC`).",
+      "**Don't** wypełniaj akcentem powierzchni, tła sekcji ani nagłówków. Akcent jest na działaniach, fokusie, stanie i postępie.",
+      "**Don't** dodawaj innych wzorów ani ornamentów poza rozetą giloszową i okrągłą rodziną pieczęci.",
+      "**Don't** stawiaj tokenów papieru na farbie panelu bocznego ani tokenów farby na papierze.",
+      "**Don't** pisz etykiet w wersalikach jako ozdobnych nadtytułów nad nagłówkami. Wersaliki nazywają tylko pola danych, kolumny i grupy.",
+      "**Don't** kładź cienia na elementach leżących w dokumencie. `--cien` jest tylko dla warstw nad nim.",
+      "**Don't** dodawaj do interfejsu ostrzeżeń o treści ani elementów sugerujących filtrowanie (PRODUCT.md, D6)."
+    ]
+  }
+}
