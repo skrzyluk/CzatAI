@@ -222,7 +222,7 @@ class Silnik:
         self._info: dict = {}  # wynik backend.zaladuj (kwantyzacja, offload, kontekst, ...)
         self.kontekst = DOMYSLNY_KONTEKST
         self.na_procesorze = False  # D56: model czatu oddał kartę głosowi z emocjami
-        self._ostatnie: dict | None = None  # argumenty ostatniego ładowania - do przeniesienia karta ↔ procesor
+        self.ostatnie_ladowanie: dict | None = None  # argumenty ostatniego ładowania - przeniesienie karta ↔ procesor (D56), arbiter karty (D123)
         self._backend = None
         self.rezerwa_karty = lambda: 0  # bajty karty zajęte poza llama.cpp (Whisper); ustawia app.py (6.2.5)
         self._blokada_modelu = threading.Lock()
@@ -267,8 +267,8 @@ class Silnik:
             self.model_id = model_id
             self._info = {}
             self.na_procesorze = na_procesorze
-            self._ostatnie = {"model_id": model_id, "folder": folder, "kwantyzacja": kwantyzacja,
-                              "max_kontekst": max_kontekst, "zaufaj_kodowi": zaufaj_kodowi}
+            self.ostatnie_ladowanie = {"model_id": model_id, "folder": folder, "kwantyzacja": kwantyzacja,
+                                       "max_kontekst": max_kontekst, "zaufaj_kodowi": zaufaj_kodowi}
 
         def praca():
             try:
@@ -296,9 +296,9 @@ class Silnik:
 
     def przenies(self, na_procesorze: bool) -> bool:
         """Ten sam model na procesor albo z powrotem na kartę (D56); False, gdy nie ma czego przenosić."""
-        if self.stan != "gotowy" or self._ostatnie is None or self.na_procesorze == na_procesorze:
+        if self.stan != "gotowy" or self.ostatnie_ladowanie is None or self.na_procesorze == na_procesorze:
             return False
-        self.zaladuj_w_tle(**self._ostatnie, na_procesorze=na_procesorze)
+        self.zaladuj_w_tle(**self.ostatnie_ladowanie, na_procesorze=na_procesorze)
         return True
 
     def _ustaw_blad(self, komunikat: str):

@@ -8,11 +8,9 @@ dla profilu - po ponownym wykryciu sprzętu od razu inny wynik). Backend audio.c
 więc serwer muzyki to osobny proces z jednym modelem.
 """
 import base64
-import http.client
 import json
 import os
 import shutil
-import subprocess
 import threading
 import time
 from pathlib import Path
@@ -21,7 +19,6 @@ import grafika
 import llama_serwer
 import modele
 import mowa
-import platforma
 
 GB = 1024**3
 PLIK_KATALOGU = Path(__file__).resolve().parent / "polecane.json"
@@ -156,6 +153,8 @@ class SerwerMuzyki(mowa.SerwerMowy):
 
     def __init__(self, folder_danych: Path, folder_modeli: Path):
         super().__init__(folder_danych, folder_modeli)
+        self._serwer = llama_serwer.Proces("Silnik muzyki", grafika.BladGrafiki, "Za mało pamięci na ten model muzyki. "
+                                           "Zamknij inne programy albo wybierz krótszy utwór.", linii=100)
         self.model: str | None = None
         self.na_karcie = False
         self.zadanie: dict | None = None
@@ -184,42 +183,16 @@ class SerwerMuzyki(mowa.SerwerMowy):
             karta = mowa.karta_z_listy(self.lista_urzadzen(exe)) if gdzie == "karta" else None
             if gdzie == "karta" and karta is None:
                 raise grafika.BladGrafiki("Nie znaleziono karty graficznej dla muzyki.")
-            self._port = mowa._wolny_port()
             model = {"id": "muzyka", "family": w["rodzina"], "task": "gen", "mode": "offline",
                      "path": (plik.parent if w.get("folder") else plik).as_posix(), "session_options": w.get("opcje_sesji", {})}
-            konfiguracja = {"host": "127.0.0.1", "port": self._port, "backend": "vulkan" if karta is not None else "cpu",
-                            "device": karta or 0, "threads": max(2, (os.cpu_count() or 4) - 2), "lazy_load": False,
+            konfiguracja = {"backend": "vulkan" if karta is not None else "cpu", "device": karta or 0,
+                            "threads": max(2, (os.cpu_count() or 4) - 2), "lazy_load": False,
                             "max_loaded_models": 1, "ui": False, "ui_management": False, "models": [model]}
-            plik_konf = exe.parent.parent / self.PLIK_KONFIGURACJI
-            plik_konf.write_text(json.dumps(konfiguracja, ensure_ascii=False), encoding="utf-8")
-            self._log.clear()
-            self._proces = subprocess.Popen([str(exe), "--config", str(plik_konf)], cwd=exe.parent, env=self._zmienne(exe),
-                                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                                 stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
-                                                 creationflags=platforma.BEZ_OKNA)
-            platforma.koncz_z_aplikacja(self._proces)
-            threading.Thread(target=lambda p=self._proces: self._log.extend(l.rstrip() for l in p.stdout),
-                             name="muzyka-log", daemon=True).start()
+            self._serwer.uruchom(self._polecenie(exe, konfiguracja), exe, self._gotowy, mowa.LIMIT_STARTU_S)
             self.model, self.na_karcie = w["id"], karta is not None
-            koniec = time.monotonic() + mowa.LIMIT_STARTU_S
-            while time.monotonic() < koniec:
-                if self._proces.poll() is not None:
-                    raise grafika.BladGrafiki(self.opis_bledu())
-                try:
-                    dane = json.loads(self._zapytanie("GET", "/v1/models", limit_s=2)[1])["data"]
-                    if dane and dane[0].get("loaded"):
-                        return
-                except (OSError, ValueError, KeyError, http.client.HTTPException):
-                    pass
-                time.sleep(0.5)
-            self.zwolnij()
-            raise grafika.BladGrafiki("Silnik muzyki nie uruchomił się w ciągu 3 minut.")
 
     def opis_bledu(self) -> str:
-        log = "\n".join(self._log)
-        if "OutOfDeviceMemory" in log or "failed to allocate" in log:
-            return "Za mało pamięci na ten model muzyki. Zamknij inne programy albo wybierz krótszy utwór."
-        return "Silnik muzyki zakończył pracę: " + (self._log[-1][-300:] if self._log else "nieznany błąd")
+        return self._serwer.opis_bledu("Silnik muzyki zakończył pracę")
 
     def generuj(self, w: dict, gdzie: str, parametry: dict, szacunek_s: float | None) -> dict:
         if self.zadanie and self.zadanie["status"] == "generating":
@@ -253,9 +226,13 @@ class SerwerMuzyki(mowa.SerwerMowy):
             self.zadanie["status"] = "cancelled"
             self.zwolnij()
 
+    @property
+    def pracuje(self) -> bool:
+        """Utwór w toku (z uruchomieniem serwera) - karta zajęta (D123)."""
+        return bool(self.zadanie and self.zadanie.get("status") == "generating")
+
     def bezczynny(self) -> bool:
-        trwa = self.zadanie and self.zadanie.get("status") == "generating"
-        return self.dziala and not trwa and time.monotonic() - self.ostatnia_praca > 300
+        return self.dziala and not self.pracuje and time.monotonic() - self.ostatnia_praca > 300
 
     def zwolnij(self):
         super().zwolnij()

@@ -171,15 +171,14 @@ def test_szablon_ze_znacznikiem_generation():
 
 def test_log_llama_liczba_warstw_na_karcie():
     """6.2.3: linia z logu llama-server b11960 przy -lv 4 (pomiar 2026-11-02, Bielik 7B Q4_K_M, RTX 3050 4 GB)."""
-    from types import SimpleNamespace
-
     from backend_llamacpp import BackendLlamaCpp
     b = BackendLlamaCpp()
-    log = ["\x1b[34m0.01.185.204\x1b[0m \x1b[32mI \x1b[0mload_tensors: offloading 24 repeating layers to GPU\n",
-           "\x1b[34m0.01.185.205\x1b[0m \x1b[32mI \x1b[0mload_tensors: offloaded 25/41 layers to GPU\n",
-           *[f"linia {i}\n" for i in range(300)]]  # więcej niż mieści bufor logu
-    b._czytaj_log(SimpleNamespace(stderr=iter(log)))
-    assert b.warstwy == [25, 41] and len(b._log) == 200
+    log = ["\x1b[34m0.01.185.204\x1b[0m \x1b[32mI \x1b[0mload_tensors: offloading 24 repeating layers to GPU",
+           "\x1b[34m0.01.185.205\x1b[0m \x1b[32mI \x1b[0mload_tensors: offloaded 25/41 layers to GPU",
+           *[f"linia {i}" for i in range(300)]]  # więcej niż mieści bufor logu - liczba warstw zapisana od razu
+    for linia in log:
+        b.linia_logu(linia)
+    assert b.warstwy == [25, 41]
 
 
 def test_rezerwa_karty_trafia_do_marginesu_llama():

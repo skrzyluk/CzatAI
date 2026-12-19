@@ -85,6 +85,10 @@ def test_bledy(program, atrapa):  # noqa: F811
     atrapa.wyjatek, atrapa.stan = BladSilnika("Najpierw załaduj model."), "brak"
     odp = program.post("/v1/chat/completions", json=PYTANIE)
     assert odp.status_code == 503 and odp.json()["error"]["code"] == "model_not_loaded"
+    aplikacja.karta_.wlasciciel, aplikacja.karta_.czat = "grafika", {"jak": "wyladuj"}  # D123: czat oddał kartę Studio
+    odp = program.post("/v1/chat/completions", json=PYTANIE)
+    assert odp.status_code == 503 and odp.json()["error"]["code"] == "server_busy" and "Studio" in odp.json()["error"]["message"]
+    aplikacja.karta_.wlasciciel = aplikacja.karta_.czat = None
     atrapa.wyjatek, atrapa.stan = BladSilnika("Wiadomość jest za długa i nie mieści się w kontekście modelu."), "gotowy"
     assert program.post("/v1/chat/completions", json=PYTANIE).status_code == 400
 

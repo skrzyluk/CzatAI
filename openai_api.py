@@ -67,8 +67,10 @@ def wiadomosci_i_parametry(z: Zadanie) -> tuple[list[dict], dict]:
     return wiadomosci, {k: v for k, v in parametry.items() if v is not None}
 
 
-def generuj(silnik, wiadomosci: list[dict], parametry: dict, czekaj_s: float = CZEKAJ_S):
-    """silnik.generuj, a gdy model jest zajęty albo się ładuje - ponawia do czekaj_s sekund."""
+def generuj(silnik, wiadomosci: list[dict], parametry: dict, czekaj_s: float = CZEKAJ_S, powod_karty=lambda: None):
+    """silnik.generuj, a gdy model jest zajęty albo się ładuje - ponawia do czekaj_s sekund.
+
+    powod_karty(): czemu model czatu oddał kartę (np. Studio) - wtedy 503 server_busy zamiast „nie załadowano” (D123)."""
     koniec = time.monotonic() + czekaj_s
     while True:
         try:
@@ -77,6 +79,8 @@ def generuj(silnik, wiadomosci: list[dict], parametry: dict, czekaj_s: float = C
             pass
         except BladSilnika as e:
             if silnik.stan in ("brak", "blad"):
+                if powod := powod_karty():
+                    raise BladApi(503, f"{powod} Spróbuj później.", "server_busy") from None
                 raise BladApi(503, "W CzatAI nie załadowano modelu.", "model_not_loaded") from None
             if silnik.stan != "laduje":  # np. rozmowa nie mieści się w kontekście
                 raise BladApi(400, str(e)) from None
@@ -89,8 +93,9 @@ def powod_konca(statystyki: dict) -> str:
     return "length" if statystyki.get("ucieto") else "stop"
 
 
-def router(daj_silnik, ustawienia) -> APIRouter:
-    """daj_silnik(): bieżący obiekt silnika (testy podmieniają go w app); ustawienia(): słownik ustawień."""
+def router(daj_silnik, ustawienia, powod_karty=lambda: None) -> APIRouter:
+    """daj_silnik(): bieżący obiekt silnika (testy podmieniają go w app); ustawienia(): słownik ustawień;
+    powod_karty(): arbiter karty (D123) - tło nigdy jej nie zabiera."""
 
     def sprawdz_klucz(request: Request) -> None:
         u = ustawienia()
@@ -116,7 +121,7 @@ def router(daj_silnik, ustawienia) -> APIRouter:
     async def czat(z: Zadanie):
         s = daj_silnik()
         wiadomosci, parametry = wiadomosci_i_parametry(z)
-        gen = await run_in_threadpool(generuj, s, wiadomosci, parametry)
+        gen = await run_in_threadpool(generuj, s, wiadomosci, parametry, CZEKAJ_S, powod_karty)
         id_, model, utworzono = f"chatcmpl-{secrets.token_hex(12)}", s.model_id, int(time.time())
 
         def kawalek(delta: dict, powod: str | None = None) -> str:

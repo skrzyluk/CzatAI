@@ -368,6 +368,17 @@ Przed ponownym udostępnieniem repozytorium publicznie (D122):
 - **opis sprzętu** ograniczony do danych potrzebnych przy pomiarach (procesor, karta, RAM);
 - **filtr „bez cenzury”** przemianowany w interfejsie na **„bez odmów”**; nazwy w kodzie i API bez zmian.
 
+### 7.6. Wspólny proces silników i arbiter karty (2026-12-19)
+
+Sesja Rady (Architect, Tuner, Craftsman, Skeptic, Strategist, Advocate) i wdrożenie w 10 krokach, po każdym pełny pytest:
+- **kroki 0–5:** testy utrwalające D49/D56, potem klasa `Proces` w `llama_serwer.py` i przeniesienie na nią po kolei wyszukiwania po znaczeniu, grafiki, mowy z rozpoznawaniem, muzyki i llama.cpp. Pięć kopii obsługi procesów zniknęło (kod silników −339/+256 linii), a różnice wyrównano do najlepszej wersji. Fałszywy serwer (`tests/falszywy_serwer.py`) pozwala testować start, brak pamięci i limit bez prawdziwych modeli;
+- **krok 6:** arbiter `karta.py` zastąpił flagi `_czat_do_przywrocenia` i `_czat_przeniesiony` bez zmiany zachowania;
+- **krok 7 (D123):** poprawki 7 błędów (każdy najpierw z nieprzechodzącym testem) i zasada konfliktu – 409 `karta_zajeta` zamiast przerywania pracy, karencja 60 s po obrazie z rozmowy, powrót czatu dopiero przy wolnej pamięci karty, `/v1` z 503 `server_busy`;
+- **krok 8:** czekanie w przeglądarce – ponawianie co 1 s z przyciskiem „Anuluj czekanie” i powód zamiast „Najpierw załaduj model”;
+- **krok 9 (D124):** reguła RAM – głos przenosi czat na procesor tylko wtedy, gdy zostaną 2 GB wolnego RAM.
+
+Testy: 478 → 523 (pytest), testy UI bez błędów. Sprawdzone na żywo 2026-12-19: po jednej krótkiej próbie każdego silnika (czat GGUF, wyszukiwanie po znaczeniu, obraz, czytanie, muzyka) i jedna próba konfliktu (obraz w trakcie czytania) – wszystko działa.
+
 ---
 
 ## Dodatek: dziennik etapów

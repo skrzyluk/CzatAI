@@ -7,22 +7,18 @@ wraca na kartę (D49) - to robi app.py. Wyniki: dane/media/obrazy/<id>.png z opi
 import base64
 import http.client
 import json
-import os
 import random
 import re
 import secrets
-import subprocess
 import threading
 import time
-from collections import deque
 from datetime import datetime
 from pathlib import Path
 
 import grafika
 import llama_serwer
-import mowa
-import platforma
 
+LIMIT_STARTU_S = 120
 LIMIT_BEZCZYNNOSCI_S = 300  # decyzja użytkownika: model graficzny zwalnia kartę po 5 min bez generowania
 MAKS_BOK = 2048
 MAKS_KROKOW = 150
@@ -34,12 +30,11 @@ SAMPLERY = ("euler", "euler_a", "heun", "dpm2", "dpm++2s_a", "dpm++2m", "dpm++2m
 class SerwerGrafiki:
     def __init__(self, folder_danych: Path, folder_modeli: Path):
         self.folder_danych, self.folder_modeli = Path(folder_danych), Path(folder_modeli)
-        self._proces: subprocess.Popen | None = None
-        self._port = 0
+        self._serwer = llama_serwer.Proces("Silnik grafiki", grafika.BladGrafiki, "Za mało pamięci na ten model "
+                                           "(karta i RAM). Zamknij inne programy albo wybierz mniejszy model.")
         self.model: str | None = None  # repo załadowanego modelu; None - serwer tylko do powiększania (D120)
         self.z_powiekszaniem = False  # serwer uruchomiony z --hires-upscalers-dir
         self.powieksza = False
-        self._log: deque = deque(maxlen=200)
         self._blokada = threading.Lock()
         self.ostatnia_praca = time.monotonic()
         self.zadanie: dict | None = None  # {"id", "opis", "start"} - jedno naraz (jedna karta)
@@ -51,22 +46,14 @@ class SerwerGrafiki:
 
     @property
     def dziala(self) -> bool:
-        return self._proces is not None and self._proces.poll() is None
-
-    def _zmienne(self, exe: Path) -> dict:
-        # czyste środowisko jak dla silnika mowy: bez PATH użytkownika (podmiana bibliotek DLL)
-        zmienne = {k: v for k, v in os.environ.items()
-                   if k.upper() in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE",
-                                    "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")}
-        system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
-        return {**zmienne, "PATH": f"{exe.parent}{os.pathsep}{system32}"}
+        return self._serwer.dziala
 
     def katalog_powiekszania(self) -> Path | None:
         """Folder z modelem ESRGAN (D120): snapshot repozytorium z jednym plikiem - sd-server szuka modeli wprost w nim."""
         plik = grafika.sciezka(self.folder_modeli, grafika.POWIEKSZANIE["repo"], grafika.POWIEKSZANIE["plik"])
         return plik.parent if plik else None
 
-    def polecenie(self, exe: Path, opis: dict | None) -> list[str]:
+    def polecenie(self, exe: Path, opis: dict | None, port: int) -> list[str]:
         """Argumenty sd-server dla zainstalowanego modelu (`opis` z grafika.zainstalowane); None - bez modelu,
         tylko do powiększania."""
         argumenty = [str(exe)]
@@ -84,7 +71,7 @@ class SerwerGrafiki:
         if katalog := self.katalog_powiekszania():
             argumenty += ["--hires-upscalers-dir", str(katalog)]
         return argumenty + ["--lora-model-dir", str(self.katalog_lora),
-                            "--listen-ip", "127.0.0.1", "--listen-port", str(self._port)]
+                            "--listen-ip", "127.0.0.1", "--listen-port", str(port)]
 
     def uruchom(self, opis: dict | None) -> None:
         """Start serwera z modelem `opis` (jeśli działa z innym - najpierw stop); None - tylko powiększanie (D120)."""
@@ -94,50 +81,18 @@ class SerwerGrafiki:
                 return
             self.zwolnij()
             exe = llama_serwer.sciezka_serwera(self.folder_danych, llama_serwer.GRAFIKA)
-            self._port = mowa._wolny_port()
-            polecenie = self.polecenie(exe, opis)
             self.katalog_lora.mkdir(parents=True, exist_ok=True)
-            self._log.clear()
-            self._proces = subprocess.Popen(polecenie, cwd=exe.parent, env=self._zmienne(exe), stdin=subprocess.DEVNULL,
-                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                            encoding="utf-8", errors="replace", creationflags=platforma.BEZ_OKNA)
-            platforma.koncz_z_aplikacja(self._proces)  # osierocony serwer trzymałby pamięć karty
-            threading.Thread(target=self._czytaj_log, args=(self._proces,), name="grafika-log", daemon=True).start()
+            self._serwer.uruchom(lambda port: self.polecenie(exe, opis, port), exe,
+                                 lambda: self._zapytanie("GET", "/sdcpp/v1/capabilities", limit_s=2)[0] == 200,
+                                 LIMIT_STARTU_S)
             self.model, self.z_powiekszaniem = (opis or {}).get("repo"), powiekszanie
-            koniec = time.monotonic() + 120
-            while time.monotonic() < koniec:
-                if self._proces.poll() is not None:
-                    raise grafika.BladGrafiki(self.opis_bledu("Silnik grafiki zakończył pracę przy starcie"))
-                try:
-                    if self._zapytanie("GET", "/sdcpp/v1/capabilities", limit_s=2)[0] == 200:
-                        self.ostatnia_praca = time.monotonic()
-                        return
-                except (OSError, http.client.HTTPException):
-                    pass
-                time.sleep(0.3)
-            self.zwolnij()
-            raise grafika.BladGrafiki("Silnik grafiki nie uruchomił się w ciągu 2 minut.")
-
-    def _czytaj_log(self, proces):
-        for linia in proces.stdout:
-            self._log.append(linia.rstrip())
+            self.ostatnia_praca = time.monotonic()
 
     def opis_bledu(self, poczatek: str) -> str:
-        log = "\n".join(self._log)
-        if re.search(r"out of memory|failed to allocate|cudaMalloc failed|OutOfDeviceMemory", log, re.I):
-            return "Za mało pamięci na ten model (karta i RAM). Zamknij inne programy albo wybierz mniejszy model."
-        bledy = [l for l in self._log if "[E]" in l or "error" in l.lower()]
-        return f"{poczatek}: {(bledy or list(self._log) or ['nieznany błąd'])[-1][-300:]}"
+        return self._serwer.opis_bledu(poczatek)
 
     def _zapytanie(self, metoda: str, sciezka: str, dane: dict | None = None, limit_s: float = 30):
-        polaczenie = http.client.HTTPConnection("127.0.0.1", self._port, timeout=limit_s)
-        try:
-            polaczenie.request(metoda, sciezka, headers={"Content-Type": "application/json"},
-                               body=json.dumps(dane).encode("utf-8") if dane is not None else None)
-            odp = polaczenie.getresponse()
-            return odp.status, odp.read()
-        finally:
-            polaczenie.close()
+        return self._serwer.zapytanie(metoda, sciezka, dane, limit_s)
 
     def generuj(self, opis_modelu: dict, parametry: dict) -> dict:
         """Zleca obraz(y); zwraca zadanie {"id", ...}. Parametry już sprawdzone (sprawdz_parametry)."""
@@ -223,15 +178,18 @@ class SerwerGrafiki:
             except (OSError, http.client.HTTPException):
                 pass
 
-    def bezczynny(self) -> bool:
+    @property
+    def pracuje(self) -> bool:
+        """Start (także zmiana modelu), generowanie i powiększanie - karta zajęta, bezczynność nie zamyka (D123)."""
         trwa = self.zadanie and self.zadanie.get("status") in ("queued", "generating")
-        return self.dziala and not trwa and time.monotonic() - self.ostatnia_praca > LIMIT_BEZCZYNNOSCI_S
+        return bool(trwa or self.powieksza or self._blokada.locked())
+
+    def bezczynny(self) -> bool:
+        return self.dziala and not self.pracuje and time.monotonic() - self.ostatnia_praca > LIMIT_BEZCZYNNOSCI_S
 
     def zwolnij(self) -> None:
-        proces, self._proces = self._proces, None
+        self._serwer.zatrzymaj()  # pamięć karty i RAM wracają razem z procesem
         self.model = None
-        if proces is not None and proces.poll() is None:
-            platforma.zakoncz_drzewo(proces.pid)  # pamięć karty i RAM wracają razem z procesem
 
 
 def sprawdz_parametry(p: dict, ustawienia: dict) -> dict:

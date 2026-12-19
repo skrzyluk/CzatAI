@@ -40,7 +40,9 @@ function wierszCyklicznego(z) {
 
   const s = stanCyklicznych.stan[z.id];
   const opis = stanCyklicznych.trwa === z.nazwa ? "wykonuje się…"
-    : stanCyklicznych.czeka.includes(z.id) ? (stanCyklicznych.model_gotowy ? "czeka, aż model skończy odpowiedź" : "czeka na załadowanie modelu")
+    : stanCyklicznych.czeka.includes(z.id) ? (stanCyklicznych.model_gotowy ? "czeka, aż model skończy odpowiedź"
+      : ["grafika", "muzyka"].includes(stan.silnik.karta?.wlasciciel) && stan.silnik.karta.powod ? "czeka, aż Studio zwolni kartę"  // D123
+        : "czeka na załadowanie modelu")
     : !z.wlaczone ? "wyłączone"
     : !s ? "jeszcze nie wykonano"
     : `ostatnio: ${opisChwili(s.ostatnio)}${s.blad ? ` · błąd: ${s.blad}` : ""}`;

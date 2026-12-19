@@ -49,23 +49,17 @@ def test_polecenie_serwera(tmp_path):
     t5 = _plik(tmp_path / "grafika", "s/enc", "t5.gguf")
     opis = {"repo": "a/flux", "plik": "flux.gguf", "flaga": "--diffusion-model", "opcje": ["--flow-shift", "3"],
             "skladniki": [{"repo": "s/enc", "plik": "t5.gguf", "flaga": "--t5xxl", "opis": "T5"}]}
-    s._port = 1234
-    argumenty = s.polecenie(tmp_path / "sd-server.exe", opis)
+    argumenty = s.polecenie(tmp_path / "sd-server.exe", opis, 1234)
     assert argumenty[1:] == ["--diffusion-model", str(glowny), "--t5xxl", str(t5), "--flow-shift", "3",
                              "--lora-model-dir", str(s.katalog_lora), "--listen-ip", "127.0.0.1", "--listen-port", "1234"]
     opis["skladniki"].append({"repo": "s/vae", "plik": "ae.safetensors", "flaga": "--vae", "opis": "VAE FLUX.1"})
     with pytest.raises(grafika.BladGrafiki, match="VAE"):
-        s.polecenie(tmp_path / "sd-server.exe", opis)
-
-
-class AtrapaProcesu:
-    def poll(self):
-        return None
+        s.polecenie(tmp_path / "sd-server.exe", opis, 1234)
 
 
 def test_postep_zadania_i_bezczynnosc(tmp_path, monkeypatch):
     s = studio.SerwerGrafiki(tmp_path, tmp_path)
-    s._proces = AtrapaProcesu()
+    monkeypatch.setattr(studio.SerwerGrafiki, "dziala", property(lambda s: True))
     odpowiedzi = [{"status": "generating", "preview": {"step": 2, "total_steps": 4, "pass": 1, "b64_json": "AAA"}},
                   {"status": "completed", "started": 1000, "completed": 4800, "result": {"images": [{"b64_json": "PNG"}]}}]
     monkeypatch.setattr(s, "_zapytanie", lambda *a, **k: (200, json.dumps(odpowiedzi.pop(0)).encode()))
@@ -95,15 +89,14 @@ def test_wymiary_png():
 def test_poleceniez_powiekszaniem_i_bez_modelu(tmp_path):
     """D120: z zainstalowanym ESRGAN serwer dostaje --hires-upscalers-dir; bez modelu Studio - sam serwer powiększania."""
     s = studio.SerwerGrafiki(tmp_path, tmp_path / "grafika")
-    s._port = 1234
     koniec = ["--lora-model-dir", str(s.katalog_lora), "--listen-ip", "127.0.0.1", "--listen-port", "1234"]
-    assert s.katalog_powiekszania() is None and s.polecenie(tmp_path / "sd.exe", None)[1:] == koniec
+    assert s.katalog_powiekszania() is None and s.polecenie(tmp_path / "sd.exe", None, 1234)[1:] == koniec
     esrgan = _plik(tmp_path / "grafika", grafika.POWIEKSZANIE["repo"], grafika.POWIEKSZANIE["plik"])
     assert s.katalog_powiekszania() == esrgan.parent
-    assert s.polecenie(tmp_path / "sd.exe", None)[1:] == ["--hires-upscalers-dir", str(esrgan.parent), *koniec]
+    assert s.polecenie(tmp_path / "sd.exe", None, 1234)[1:] == ["--hires-upscalers-dir", str(esrgan.parent), *koniec]
     glowny = _plik(tmp_path / "grafika", "a/sdxl", "sdxl.safetensors")
     opis = {"repo": "a/sdxl", "plik": "sdxl.safetensors", "flaga": "-m", "skladniki": []}
-    assert s.polecenie(tmp_path / "sd.exe", opis)[1:] == ["-m", str(glowny), "--hires-upscalers-dir", str(esrgan.parent), *koniec]
+    assert s.polecenie(tmp_path / "sd.exe", opis, 1234)[1:] == ["-m", str(glowny), "--hires-upscalers-dir", str(esrgan.parent), *koniec]
 
 
 def test_powieksz(tmp_path, monkeypatch):
@@ -111,7 +104,8 @@ def test_powieksz(tmp_path, monkeypatch):
     with pytest.raises(grafika.BladGrafiki, match="Brak modelu powiększania"):
         s.powieksz(PNG)
     _plik(tmp_path / "grafika", grafika.POWIEKSZANIE["repo"], grafika.POWIEKSZANIE["plik"])
-    s._proces, s.z_powiekszaniem = AtrapaProcesu(), True  # działa już z modelem powiększania - bez restartu
+    monkeypatch.setattr(studio.SerwerGrafiki, "dziala", property(lambda s: True))
+    s.z_powiekszaniem = True  # działa już z modelem powiększania - bez restartu
     wyslane = []
     monkeypatch.setattr(s, "uruchom", lambda opis: pytest.fail("niepotrzebny restart serwera"))
     monkeypatch.setattr(s, "_zapytanie", lambda metoda, sciezka, dane=None, limit_s=30: wyslane.append((sciezka, dane))
@@ -127,3 +121,18 @@ def test_powieksz(tmp_path, monkeypatch):
     monkeypatch.setattr(s, "uruchom", uruchomiono.append)
     s.powieksz(PNG)
     assert uruchomiono == [None]
+
+
+def test_start_i_powiekszanie_to_praca_a_nie_bezczynnosc(tmp_path, monkeypatch):
+    """Błąd 1 (D123): bezczynność zamykała sd-server w trakcie zmiany modelu albo powiększania (błąd 500)."""
+    s = studio.SerwerGrafiki(tmp_path, tmp_path)
+    monkeypatch.setattr(studio.SerwerGrafiki, "dziala", property(lambda s: True))
+    monkeypatch.setattr(studio.llama_serwer, "sciezka_serwera", lambda *a: tmp_path / "sd-server.exe")
+    s.ostatnia_praca -= studio.LIMIT_BEZCZYNNOSCI_S + 1
+    widziane = []
+    monkeypatch.setattr(studio.llama_serwer.Proces, "uruchom", lambda *a, **k: widziane.append((s.pracuje, s.bezczynny())))
+    s.uruchom({"repo": "a/b"})
+    assert widziane == [(True, False)] and not s.pracuje
+    s.ostatnia_praca -= studio.LIMIT_BEZCZYNNOSCI_S + 1
+    s.powieksza = True
+    assert s.pracuje and not s.bezczynny()

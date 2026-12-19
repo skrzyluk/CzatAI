@@ -42,6 +42,7 @@ import aktualizacje  # noqa: E402
 import civitai  # noqa: E402
 import glos as glos_  # noqa: E402
 import internet  # noqa: E402
+import karta  # noqa: E402
 import llama_serwer  # noqa: E402
 import modele  # noqa: E402
 import modelscope  # noqa: E402
@@ -372,6 +373,11 @@ async def _zajety(request: Request, e: Zajety):
         return JSONResponse({"detail": f"Model wykonuje teraz zadanie cykliczne „{harmonogram.trwa}”. "
                                        "Poczekaj chwilę albo kliknij Stop, żeby je przerwać."}, status_code=409)
     return JSONResponse({"detail": str(e)}, status_code=409)
+
+
+@app.exception_handler(karta.KartaZajeta)
+async def _karta_zajeta(request: Request, e: karta.KartaZajeta):
+    return JSONResponse({"detail": str(e), "kod": "karta_zajeta", "czeka_na": e.czeka_na}, status_code=409)
 
 
 @app.exception_handler(BladSilnika)
@@ -747,14 +753,11 @@ def szczegoly_modelscope(id: str):
 
 @app.post("/api/silnik/zaladuj", status_code=202)
 def zaladuj(z: ZaladujZadanie):
-    global _czat_do_przywrocenia
-    if serwer_muzyki.na_karcie:  # jak grafika: karta wraca do modelu czatu
-        serwer_muzyki.anuluj()
-        serwer_muzyki.zwolnij()
-    if serwer_grafiki.dziala:  # model czatu dostaje kartę z powrotem - grafika kończy pracę (D49)
-        serwer_grafiki.anuluj()
-        serwer_grafiki.zwolnij()
-        _czat_do_przywrocenia = None
+    return _laduj(z, recznie=True)
+
+
+def _laduj(z: ZaladujZadanie, recznie: bool = False) -> dict:
+    """recznie: „Załaduj” użytkownika - karta od bezczynnego Studio, a obraz i utwór w toku nie giną (409, D123)."""
     folder = modele.znajdz(FOLDER_MODELI, z.model_id)
     if folder is None:
         raise HTTPException(404, f"Model {z.model_id} nie jest zainstalowany albo jego instalacja jest niepełna.")
@@ -772,6 +775,8 @@ def zaladuj(z: ZaladujZadanie):
         print(f"Uwaga: ładowanie {z.model_id} uruchomi dołączony do modelu kod Pythona "
               "(trust_remote_code, zgoda wyrażona przy instalacji).", flush=True)
     u = ustawienia()
+    if recznie:
+        karta_.czat_recznie(laduje=True, na_procesorze=z.na_procesorze)
     with _blokada_repo:
         if modele.znajdz(FOLDER_MODELI, z.model_id) is None:  # mógł zniknąć w międzyczasie (odinstalowanie)
             raise HTTPException(404, f"Model {z.model_id} nie jest już zainstalowany.")
@@ -827,43 +832,70 @@ def odinstaluj_mowe():
 
 # --- API: grafika i Studio (etap M1, D86) ---
 
-_czat_do_przywrocenia: dict | None = None  # D49: model czatu wyładowany na czas pracy w Studio
+def _zaladuj_czat(wraca: dict) -> bool:
+    """Model czatu wraca po pracy grafiki albo muzyki - te same sprawdzenia co przy „Załaduj” (D49)."""
+    try:
+        _laduj(ZaladujZadanie(model_id=wraca["model_id"], kwantyzacja=wraca["kwantyzacja"],
+                              na_procesorze=wraca["na_procesorze"]))
+    except HTTPException as e:
+        if e.status_code == 404:
+            return False  # model zniknął (odinstalowany) - zostaje bez modelu
+        raise RuntimeError(e.detail) from None  # np. brak silnika GGUF - widać w /api/silnik/status
+    return True
 
 
-def _zwolnij_karte_dla_grafiki() -> None:
-    """D49: model czatu (i głos z emocjami) oddaje kartę modelowi graficznemu; wraca po wyjściu ze Studio."""
-    global _czat_do_przywrocenia
-    if silnik.stan in ("generuje", "laduje"):
-        raise HTTPException(409, "Model czatu " + ("generuje odpowiedź" if silnik.stan == "generuje" else "się ładuje")
-                            + ". Poczekaj na koniec i spróbuj ponownie.")
-    serwer_mowy.zwolnij()
-    if silnik.stan == "gotowy" and silnik.model_id:
-        ostatnie = getattr(silnik, "_ostatnie", None) or {}
-        _czat_do_przywrocenia = {"model_id": silnik.model_id, "kwantyzacja": ostatnie.get("kwantyzacja", "auto"),
-                                 "na_procesorze": silnik.na_procesorze}
-        silnik.wyladuj()
+def _potrzeba_czatu() -> int:
+    """Pamięć karty, którą NVML musi pokazać jako wolną, zanim czat na nią wróci (D123)."""
+    from backend_llamacpp import MARGINES_KARTY_MIB
+
+    return max(0, sprzet()["vram"] - MARGINES_KARTY_MIB * 2**20)
 
 
-def _przywroc_czat() -> dict | None:
-    """Koniec pracy w Studio: serwer grafiki zwalnia kartę, a wyładowany model czatu wraca (D49)."""
-    global _czat_do_przywrocenia
-    serwer_grafiki.zwolnij()
-    serwer_muzyki.zwolnij()
-    wraca, _czat_do_przywrocenia = _czat_do_przywrocenia, None
-    if wraca and silnik.stan in ("brak", "blad"):
+def wolny_ram() -> int:
+    return psutil.virtual_memory().available
+
+
+def _ram_czatu() -> int:
+    """D124: ile RAM zajmie model czatu na procesorze - pliki wag (z projektorem obrazu) i narzut."""
+    folder = (silnik.ostatnie_ladowanie or {}).get("folder")
+    if not folder:
+        return 0
+    # shortcut: suma wszystkich wag w folderze (np. dwie kwantyzacje GGUF) - zawyża, więc raczej wyładuje niż przeniesie
+    return sum(f.stat().st_size for f in Path(folder).rglob("*") if f.suffix in (".gguf", ".safetensors")) + karta.NARZUT_CUDA
+
+
+def nowa_karta() -> karta.Karta:
+    """Arbiter karty (D123); funkcje zamiast obiektów - testy podmieniają silnik i serwery w module."""
+    return karta.Karta(lambda: silnik, lambda: {"grafika": serwer_grafiki, "muzyka": serwer_muzyki, "glos": serwer_mowy},
+                       lambda wraca: _zaladuj_czat(wraca), lambda: wolny_vram(), lambda: _potrzeba_czatu(),
+                       lambda: wolny_ram(), lambda: _ram_czatu())
+
+
+karta_ = nowa_karta()
+
+
+def zwolnij_wszystko() -> None:
+    """Wyjście z aplikacji: procesy silników kończą się od razu; Job Object to tylko zabezpieczenie po awarii (D123)."""
+    for zwolnij in (serwer_grafiki.zwolnij, serwer_muzyki.zwolnij, serwer_mowy.zwolnij, rozpoznawanie.zwolnij,
+                    wyszukiwanie.serwer.zwolnij, silnik.wyladuj):
         try:
-            zaladuj(ZaladujZadanie(**wraca))
-        except HTTPException:
-            return None  # model zniknął (odinstalowany) - zostaje bez modelu
-    return wraca
+            zwolnij()
+        except Exception as e:  # noqa: BLE001 - np. model w trakcie odpowiedzi: zostaje Job Object
+            print(f"Zamykanie silnika: {e}", flush=True)
 
 
-def _pilnuj_bezczynnosci_grafiki() -> None:
-    """Decyzja użytkownika: po 5 min bez generowania model graficzny zwalnia kartę, a czat wraca."""
+def _pilnuj_bezczynnosci() -> None:
+    """Decyzja użytkownika: po 5 min bez generowania model graficzny zwalnia kartę, a czat wraca;
+    serwer wyszukiwania po znaczeniu kończy pracę po 10 min bez użycia (D109)."""
     while True:
-        time.sleep(15)
-        if serwer_grafiki.bezczynny() or serwer_muzyki.bezczynny():
-            _przywroc_czat()
+        time.sleep(5)
+        try:
+            wyszukiwanie.serwer.zwolnij_gdy_bezczynny()
+            if serwer_grafiki.pracuje:
+                postep_studia()  # stan zadania (i obrazy w galerii) także po zamknięciu Studio - koniec pracy oddaje kartę
+            karta_.sprzataj()
+        except Exception as e:  # noqa: BLE001 - jeden nieudany przebieg nie może zatrzymać pilnowania (D123)
+            print(f"Pilnowanie bezczynności: {e}", flush=True)
 
 
 def _opis_grafiki(repo: str) -> dict:
@@ -1072,9 +1104,7 @@ def generuj_obraz(z: StudioZadanie):
             parametry["lora"] = lora_.przygotuj_katalog(serwer_grafiki.katalog_lora, instalacja_grafiki.folder,
                                                         [{"opis": _opis_lory(w.repo, opis), "sila": w.sila} for w in z.lora])
             parametry["lory"] = [{"repo": w.repo, "sila": w.sila} for w in z.lora]
-        _zwolnij_karte_dla_grafiki()
-        if serwer_muzyki.na_karcie:  # jedna karta: obraz albo muzyka
-            serwer_muzyki.zwolnij()
+        karta_.zajmij("grafika")  # D49: czat, głos i muzyka na karcie oddają ją grafice
         serwer_grafiki.generuj(opis, parametry)
     except (grafika.BladGrafiki, llama_serwer.BladLlama) as e:
         raise HTTPException(409, str(e)) from None
@@ -1082,8 +1112,16 @@ def generuj_obraz(z: StudioZadanie):
     return postep_studia()
 
 
+_blokada_postepu = threading.Lock()
+
+
 @app.get("/api/studio/postep")
 def postep_studia():
+    with _blokada_postepu:  # przeglądarka, pętla pilnująca i obraz w rozmowie - obrazy w galerii zapisane raz
+        return _postep_studia()
+
+
+def _postep_studia():
     z = serwer_grafiki.postep()
     if z is None:
         return {"status": "brak"}
@@ -1107,10 +1145,11 @@ def anuluj_obraz():
 
 @app.post("/api/studio/zwolnij")
 def zwolnij_studio():
-    """Wyjście ze Studio: model graficzny zwalnia kartę, a model czatu wraca (D49)."""
-    if serwer_grafiki.zadanie and serwer_grafiki.zadanie.get("status") in ("queued", "generating"):
-        return {"wraca": None, "trwa": True}  # generowanie w toku - zwolnimy po bezczynności
-    return {"wraca": _przywroc_czat(), "trwa": False}
+    """Wyjście ze Studio: model graficzny zwalnia kartę, a model czatu wraca (D49) - przy pracy w toku zaraz po
+    jej końcu (D123)."""
+    wraca = karta_.oddaj("grafika")
+    wraca = karta_.oddaj("muzyka") or wraca
+    return {"wraca": wraca, "trwa": karta_.wlasciciel in ("grafika", "muzyka")}
 
 
 # --- API: muzyka (M3, D90) ---
@@ -1195,8 +1234,7 @@ def generuj_muzyke(z: MuzykaZadanie):
     except grafika.BladGrafiki as e:
         raise HTTPException(422, str(e)) from None
     if gdzie == "karta":  # D49 jak grafika: model czatu i głos oddają kartę, obraz kończy pracę
-        _zwolnij_karte_dla_grafiki()
-        serwer_grafiki.zwolnij()
+        karta_.zajmij("muzyka")
     try:
         serwer_muzyki.generuj(w, gdzie, parametry, muzyka_.szacowany_czas(w, s, z.dlugosc))
     except grafika.BladGrafiki as e:
@@ -1229,15 +1267,20 @@ def _media_rozmowy() -> media_czat.MediaRozmowy | None:
                                    lambda styl, tekst, dlugosc, stop: _tworz_muzyke(muzyka["id"], styl, tekst, dlugosc, stop))
 
 
-def _przywroc_czat_w_tle() -> None:
-    """D92: wynik od razu w odpowiedzi, a model czatu wraca na kartę w tle."""
-    threading.Thread(target=_przywroc_czat, name="czat-wraca", daemon=True).start()
+def _po_zakonczeniu(e: karta.KartaZajeta) -> str:
+    """D92: obrazu z rozmowy nie zlecamy w tle - karta zgody prosi o ponowne kliknięcie."""
+    if e.czeka_na in karta.PRACA:
+        return f"{karta.PRACA[e.czeka_na]} – kliknij „Utwórz” ponownie po jego zakończeniu."
+    return str(e)
 
 
 def _tworz_obraz(repo: str, prompt: str, stop):
     try:
         generuj_obraz(StudioZadanie(repo=repo, opis=prompt))  # te same zasady co w Studio (zwolnienie karty, galeria)
+    except karta.KartaZajeta as e:
+        raise grafika.BladGrafiki(_po_zakonczeniu(e)) from None
     except HTTPException as e:
+        karta_.oddaj("grafika", po_s=karta.KARENCJA_S)  # np. start się nie udał - czat wróci jak po obrazie
         raise grafika.BladGrafiki(e.detail) from None
     try:
         while (p := postep_studia())["status"] in ("queued", "generating"):
@@ -1246,7 +1289,7 @@ def _tworz_obraz(repo: str, prompt: str, stop):
             yield "media_postep", {"rodzaj": "obraz", "krok": p.get("krok"), "krokow": p.get("krokow")}
             time.sleep(0.5)
     finally:
-        _przywroc_czat_w_tle()
+        karta_.oddaj("grafika", po_s=karta.KARENCJA_S)  # D92: czat wraca po karencji albo z następną wiadomością
     if p["status"] != "completed":
         if p["status"] == "cancelled":
             return None
@@ -1258,6 +1301,8 @@ def _tworz_obraz(repo: str, prompt: str, stop):
 def _tworz_muzyke(model: str, styl: str, tekst: str, dlugosc: int, stop):
     try:
         generuj_muzyke(MuzykaZadanie(model=model, opis=styl, tekst=tekst, dlugosc=dlugosc))
+    except karta.KartaZajeta as e:
+        raise grafika.BladGrafiki(_po_zakonczeniu(e)) from None
     except HTTPException as e:
         raise grafika.BladGrafiki(e.detail) from None
     na_karcie = serwer_muzyki.zadanie and serwer_muzyki.zadanie.get("gdzie") == "karta"
@@ -1269,7 +1314,7 @@ def _tworz_muzyke(model: str, styl: str, tekst: str, dlugosc: int, stop):
             time.sleep(1)
     finally:
         if na_karcie:
-            _przywroc_czat_w_tle()
+            karta_.oddaj("muzyka", po_s=karta.KARENCJA_S)
     if p["status"] != "completed":
         if p["status"] == "cancelled":
             return None
@@ -1377,9 +1422,7 @@ def powieksz_obraz(z: PowiekszenieZadanie):
         szer, wys = studio.wymiary_png(dane)
         if max(szer, wys) * skala > grafika.MAKS_POWIEKSZENIA:
             raise HTTPException(422, f"Obraz {szer}×{wys} po powiększeniu ×{skala} przekroczyłby {grafika.MAKS_POWIEKSZENIA} px.")
-        _zwolnij_karte_dla_grafiki()
-        if serwer_muzyki.na_karcie:  # jedna karta: obraz albo muzyka
-            serwer_muzyki.zwolnij()
+        karta_.zajmij("grafika")
         start = time.monotonic()
         wynik = serwer_grafiki.powieksz(dane)
         szer_w, wys_w = studio.wymiary_png(wynik)
@@ -1438,9 +1481,6 @@ def wolny_vram() -> int | None:
     """NVML - bez tworzenia kontekstu CUDA w procesie aplikacji; None, gdy nieznana (np. karta AMD)."""
     karta = sprzet_.pamiec_karty()
     return karta[0] if karta else None
-
-
-_czat_przeniesiony = False  # D56: model czatu poszedł na procesor dla głosu - wróci, gdy głos niepotrzebny
 
 
 @app.get("/api/glos/stan")
@@ -1532,6 +1572,9 @@ def _mow(z: Mowa) -> bytes:
         glos, emocje, plec = r["glos"], r["emocje"], r.get("plec", "m")
     else:
         glos, emocje, plec = u["glos_zwykly"], u["glos_emocje"], "m"
+    info = glos_.MODELE_MOWY[model]
+    if info["urzadzenie"] != "procesor" and karta_.wlasciciel != "glos":  # np. Studio wzięło kartę po „miejsce”
+        karta_.zajmij("glos", int(info.get("karta_gb", 0) * 1024**3))
     return serwer_mowy.syntezuj(tekst, glos_.glos_modelu(model, glos, plec), emocje, wolny_vram, model)
 
 
@@ -1557,23 +1600,14 @@ def miejsce_na_glos(z: MiejsceNaGlos):
 
     Gdy przestaje być potrzebne: głos zwalnia kartę, a przeniesiony model czatu wraca na nią.
     """
-    global _czat_przeniesiony
     info = glos_.MODELE_MOWY[_model_czytania(ustawienia())]
     potrzeba = int(info.get("karta_gb", 0) * 1024**3)  # D84: rozpoznawanie mowy nie zajmuje karty osobnej
     if z.potrzebne and info["urzadzenie"] == "procesor":  # D103: np. Supertonic - karta zostaje dla czatu
         z = MiejsceNaGlos(potrzebne=False)
     if z.potrzebne:
-        wolna = wolny_vram()
-        # działający głos trzyma kartę, a model czatu załadowany obok (--fit) zajął resztę - na szczyt syntezy
-        # nie zostaje miejsca, więc czat idzie na procesor także wtedy
-        if (silnik.stan == "gotowy" and not silnik.na_procesorze
-                and (serwer_mowy.dziala or wolna is None or wolna < potrzeba)):
-            _czat_przeniesiony = silnik.przenies(True) or _czat_przeniesiony
+        karta_.zajmij("glos", potrzeba)
     else:
-        serwer_mowy.zwolnij()
-        if _czat_przeniesiony and silnik.stan == "gotowy":
-            silnik.przenies(False)
-        _czat_przeniesiony = False
+        karta_.oddaj("glos")
     return {"przenosi": silnik.stan == "laduje", "stan": silnik.stan, "na_procesorze": silnik.na_procesorze}
 
 
@@ -2062,12 +2096,14 @@ def sprawdz_klucz_civitai():
 @app.post("/api/silnik/wyladuj")
 def wyladuj():
     silnik.wyladuj()
+    karta_.czat_recznie()
     return {"stan": silnik.stan}
 
 
 @app.get("/api/silnik/status")
 def status():
-    return {**silnik.status(), "cykliczne": {"trwa": harmonogram.trwa, "wykonano": harmonogram.wykonano}}
+    return {**silnik.status(), "cykliczne": {"trwa": harmonogram.trwa, "wykonano": harmonogram.wykonano},
+            "karta": karta_.stan()}
 
 
 # --- API: profil sprzętu (D25) ---
@@ -2120,6 +2156,7 @@ class ZgodaZadanie(BaseModel):
 @app.post("/api/czat")
 async def czat(z: CzatZadanie):
     global _stop_czatu
+    await run_in_threadpool(karta_.czat_potrzebny)  # D123: czat zabrany przez Studio wraca albo 409 z powodem
     parametry = z.parametry.model_dump()
     wiadomosci, zrodla = await run_in_threadpool(z_plikami, [w.model_dump() for w in z.wiadomosci], z.folder, parametry)
     wiadomosci = z_dodatkami(wiadomosci, z.rodzaj)
@@ -2357,7 +2394,7 @@ def uruchom_cykliczne(id_: str):
 
 
 # 6.5a.14 (D116): API zgodne z OpenAI dla innych programów na tym komputerze
-app.include_router(openai_api.router(lambda: silnik, ustawienia))
+app.include_router(openai_api.router(lambda: silnik, ustawienia, lambda: karta_.stan()["powod"]))
 app.add_exception_handler(openai_api.BladApi, openai_api.odpowiedz_bledu)
 
 
@@ -2433,7 +2470,7 @@ def main():
     serwer_grafiki.folder_modeli = instalacja_grafiki.folder = FOLDER_MODELI / "grafika"
     serwer_muzyki.folder_modeli = instalacja_muzyki.folder = FOLDER_MODELI / "muzyka"
     wyszukiwanie.serwer.folder_modeli = FOLDER_MODELI
-    threading.Thread(target=_pilnuj_bezczynnosci_grafiki, name="grafika-bezczynnosc", daemon=True).start()
+    threading.Thread(target=_pilnuj_bezczynnosci, name="bezczynnosc", daemon=True).start()
     harmonogram.start()  # D114
     FOLDER_MODELI.mkdir(parents=True, exist_ok=True)
     modele.sprzataj_niepelne(FOLDER_MODELI)  # resztki po przerwanych instalacjach (D17)
@@ -2450,6 +2487,7 @@ def main():
             print("Zamknij okno CzatAI, żeby zakończyć aplikację.")
             try:
                 okno.uruchom(app, HOST, args.port, url, KATALOG / "dane" / "okno")
+                zwolnij_wszystko()
                 return
             except Exception as e:  # noqa: BLE001 - zapasowo przeglądarka
                 print(f"Nie udało się otworzyć okna CzatAI ({e}) - otwieram przeglądarkę.")
@@ -2458,7 +2496,10 @@ def main():
     print("Zamknij to okno albo naciśnij Ctrl+C, żeby zatrzymać aplikację.")
     if not args.bez_przegladarki:
         threading.Thread(target=_otworz_gdy_gotowy, args=(url, HOST, args.port), daemon=True).start()
-    uvicorn.run(app, host=HOST, port=args.port, log_level="warning")
+    try:
+        uvicorn.run(app, host=HOST, port=args.port, log_level="warning")
+    finally:
+        zwolnij_wszystko()
 
 
 if __name__ == "__main__":

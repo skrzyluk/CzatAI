@@ -64,10 +64,12 @@ async function generujMuzyke(p = null) {
   if (!p.opis) { emz.opis.focus(); return; }
   emz.generuj.disabled = true;
   try {
-    sledzMuzyke(await api("/api/studio/muzyka", { method: "POST", body: JSON.stringify(p) }));
+    sledzMuzyke(await czekajNaKarte(() => api("/api/studio/muzyka", { method: "POST", body: JSON.stringify(p) }), {
+      przycisk: emz.generuj, wlasna: "muzyka",  // D123: karta zajęta - utwór rusza sam
+      pokaz: (t, e) => { emz.stan.textContent = e?.czekaNa === "czat" ? "Czekam, aż model czatu skończy odpowiedź – utwór ruszy sam." : t; } }));
   } catch (e) {
     emz.generuj.disabled = false;
-    emz.stan.textContent = e.message;
+    emz.stan.textContent = e.anulowano ? "" : e.message;
   }
 }
 emz.form.addEventListener("submit", (e) => { e.preventDefault(); generujMuzyke(); });

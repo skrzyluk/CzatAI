@@ -170,7 +170,8 @@ const glosPotrzebny = () => Boolean(stan.ustawienia?.glos_czytaj_auto || rozmowa
 
 /** Karta dla głosu: serwer przenosi model czatu na procesor, gdy trzeba; czekamy, aż model znów będzie gotowy. */
 async function przygotujGlos() {
-  const s = await api("/api/glos/miejsce", { method: "POST", body: JSON.stringify({ potrzebne: true }) });
+  // D123: w trakcie pracy Studio głos czeka na kartę (bez drugiego procesu na karcie)
+  const s = await czekajNaKarte(() => api("/api/glos/miejsce", { method: "POST", body: JSON.stringify({ potrzebne: true }) }));
   if (!s.przenosi) return;
   pokazBaner("Przenoszę model czatu na procesor - karta będzie dla głosu z emocjami…", true);
   for (let i = 0; i < 600; i++) {

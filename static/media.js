@@ -107,7 +107,9 @@ function widokMediow(w) {
   if (p) {
     const ile = p.rodzaj === "obraz" ? (p.krokow ? Math.round((100 * p.krok) / p.krokow) : 0)
       : (p.szacunek_s ? Math.min(95, Math.round((100 * p.uplynelo_s) / p.szacunek_s)) : 0);
-    const opis = p.rodzaj === "obraz"
+    if (p.krok !== w.krokPostepu || !w.krokOd) Object.assign(w, { krokPostepu: p.krok, krokOd: Date.now() });  // D123: zawieszony obraz
+    const opis = p.rodzaj === "obraz" && Date.now() - w.krokOd > 2 * 60_000 ? "Obraz nie robi postępu od 2 min. Możesz go anulować (Stop)."
+      : p.rodzaj === "obraz"
       ? (p.krok ? `Tworzę obraz… krok ${p.krok} z ${p.krokow}` : "Tworzę obraz… (model czatu zwalnia kartę)")
       : `Tworzę utwór… ${p.uplynelo_s ? fmtSekund(p.uplynelo_s) : ""}${p.szacunek_s ? ` z ok. ${fmtSekund(p.szacunek_s)}` : ""}`;
     const wiersz = nowy("div", "media-postep");

@@ -6,20 +6,34 @@ Pobranie na kliknięcie, weryfikacja, odinstalowanie.
 Warunki Rady: tylko przypięte wydanie z manifestu, SHA-256 archiwum i każdego pliku zapisane w kodzie,
 bez automatycznych aktualizacji, rozpakowanie wyłącznie plików z listy (nie ma jak „wyjść” z folderu),
 pliki sprawdzane ponownie przed każdym uruchomieniem.
+
+Proces (D123): jeden cykl życia tych programów dla wszystkich silników - start w czystym środowisku, log,
+gotowość, rozpoznanie braku pamięci, zatrzymanie.
 """
 import hashlib
+import http.client
+import json
+import os
 import platform
+import re
+import secrets
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 import zipfile
+from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import audio_manifest
 import llama_manifest
+import platforma
 import sdcpp_manifest
 
 
@@ -181,6 +195,127 @@ class Instalator:
         if folder.exists() and folder.resolve().parent == (self.folder_danych / self.program.katalog).resolve():
             shutil.rmtree(folder)
         _sprawdzone.pop(folder, None)
+
+
+# --- uruchomiony program (D123) ---
+
+WZORZEC_PAMIECI = re.compile(r"out of memory|failed to allocate|cudaMalloc failed|OutOfDeviceMemory|mem_buffer != NULL", re.I)
+_KOLORY = re.compile(r"\x1b\[[0-9;]*m")
+_ZMIENNE = ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE", "NUMBER_OF_PROCESSORS",
+            "PROCESSOR_ARCHITECTURE")  # TEMP: audio.cpp rozpakowuje tam GGUF
+
+
+def wolny_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def czyste_zmienne(exe: Path, **dodatkowe: str) -> dict:
+    """Środowisko z białej listy: bez PATH użytkownika (podmiana bibliotek DLL) i bez tokenów aplikacji."""
+    system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
+    return {**{k: v for k, v in os.environ.items() if k.upper() in _ZMIENNE},
+            "PATH": f"{Path(exe).parent}{os.pathsep}{system32}", **dodatkowe}
+
+
+def _czas(s: float) -> str:
+    minuty = round(s / 60)
+    return "minuty" if minuty == 1 else f"{minuty} minut" if minuty else f"{s:g} s"
+
+
+class Proces:
+    """Serwer silnika w procesie potomnym (llama-server, audiocpp_server, sd-server).
+
+    Tylko 127.0.0.1 na losowym porcie; klucz API (llama-server) tylko w zmiennej środowiskowej, nowy przy każdym
+    starcie; log czytany do końca (pełny potok zablokowałby serwer); każda porażka startu kończy proces;
+    proces ginie razem z aplikacją (platforma.koncz_z_aplikacja).
+    """
+
+    def __init__(self, nazwa: str, blad: type[Exception], pamiec: str, komunikaty: dict[str, str] | None = None,
+                 przy_linii: Callable[[str], None] | None = None, linii: int = 200):
+        self.nazwa, self.blad, self.pamiec = nazwa, blad, pamiec  # „Silnik grafiki”, wyjątek, komunikat braku pamięci
+        self.komunikaty = komunikaty or {}  # fragment logu -> komunikat (np. nieznana architektura modelu)
+        self.przy_linii = przy_linii
+        self.log: deque = deque(maxlen=linii)
+        self.port, self.klucz = 0, ""
+        self._proces: subprocess.Popen | None = None
+        self._blokada = threading.Lock()
+
+    @property
+    def dziala(self) -> bool:
+        proces = self._proces
+        return proces is not None and proces.poll() is None
+
+    @property
+    def pid(self) -> int | None:
+        proces = self._proces
+        return proces and proces.pid
+
+    def uruchom(self, polecenie: Callable[[int], list[str]], exe: Path, gotowy: Callable[[], bool], limit_s: float,
+                klucz: bool = False) -> None:
+        """Start (polecenie dla wylosowanego portu) i czekanie, aż gotowy() zwróci True."""
+        self.zatrzymaj()
+        self.port, self.klucz = wolny_port(), secrets.token_urlsafe(32) if klucz else ""
+        self.log.clear()
+        try:
+            proces = subprocess.Popen(polecenie(self.port), cwd=Path(exe).parent, stdin=subprocess.DEVNULL,
+                                      env=czyste_zmienne(exe, **({"LLAMA_API_KEY": self.klucz} if klucz else {})),
+                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                      errors="replace", creationflags=platforma.BEZ_OKNA)
+            self._proces = proces
+            platforma.koncz_z_aplikacja(proces)  # osierocony serwer trzymałby pamięć karty
+            czytnik = threading.Thread(target=self._czytaj, args=(proces,), name=f"log-{Path(exe).stem}", daemon=True)
+            czytnik.start()
+            koniec = time.monotonic() + limit_s
+            while time.monotonic() < koniec:
+                if proces.poll() is not None:
+                    czytnik.join(1)  # dokończenie odczytu logu przed opisem błędu
+                    raise self.blad(self.opis_bledu(f"{self.nazwa} zakończył pracę przy starcie"))
+                try:
+                    if gotowy():
+                        return
+                except (OSError, ValueError, KeyError, http.client.HTTPException, self.blad):
+                    pass  # jeszcze nie słucha albo odpowiada 503 „Loading model”
+                time.sleep(0.3)
+            raise self.blad(f"{self.nazwa} nie uruchomił się w ciągu {_czas(limit_s)}.")
+        except BaseException:
+            self.zatrzymaj()
+            raise
+
+    def _czytaj(self, proces: subprocess.Popen) -> None:
+        for linia in proces.stdout:
+            linia = _KOLORY.sub("", linia.rstrip())
+            self.log.append(linia)
+            if self.przy_linii:
+                self.przy_linii(linia)
+
+    def opis_bledu(self, poczatek: str) -> str:
+        log = "\n".join(self.log)
+        if WZORZEC_PAMIECI.search(log):
+            return self.pamiec
+        if komunikat := next((k for fragment, k in self.komunikaty.items() if fragment in log), None):
+            return komunikat
+        bledy = [l for l in self.log if "[E]" in l or " E " in l or "error" in l.lower()]
+        return f"{poczatek}: {(bledy or list(self.log) or ['nieznany błąd'])[-1][-300:]}"
+
+    def zapytanie(self, metoda: str, sciezka: str, dane=None, limit_s: float = 120, tresc: bytes | None = None,
+                  typ: str = "application/json") -> tuple[int, bytes]:
+        naglowki = {"Content-Type": typ, **({"Authorization": f"Bearer {self.klucz}"} if self.klucz else {})}
+        polaczenie = http.client.HTTPConnection("127.0.0.1", self.port, timeout=limit_s)
+        try:
+            polaczenie.request(metoda, sciezka, headers=naglowki, body=tresc if tresc is not None else
+                               json.dumps(dane).encode("utf-8") if dane is not None else None)
+            odp = polaczenie.getresponse()
+            return odp.status, odp.read()
+        finally:
+            polaczenie.close()
+
+    def zatrzymaj(self) -> None:
+        """Można wołać wielokrotnie i z kilku wątków - proces kończy tylko jeden."""
+        with self._blokada:
+            proces, self._proces = self._proces, None
+        if proces is not None and proces.poll() is None:
+            platforma.zakoncz_drzewo(proces.pid)  # pamięć karty i RAM wracają razem z procesem
 
 
 if __name__ == "__main__":  # instalator CzatAI (6.3.2): silnik GGUF od razu, tą samą drogą co w Ustawieniach

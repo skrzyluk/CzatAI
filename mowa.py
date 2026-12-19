@@ -13,12 +13,10 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import threading
 import time
 import uuid
-from collections import deque
 from pathlib import Path
 
 import glos
@@ -30,12 +28,6 @@ VRAM_MOWY = int(2.9 * 1024**3)  # pomiar: szczyt 2,9 GB przy kawałkach po DLUGO
 # Pomiar 2026-10-30: pamięć syntezy rośnie z długością tekstu (99 znaków - 3,5 GB, 223 - brak pamięci na 4 GB,
 # „failed to allocate backend tensors”). Serwer tnie tekst na kawałki: 60 znaków - 2,9 GB, 90 - 3,3 GB.
 DLUGOSC_KAWALKA = 60
-
-
-def _wolny_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
 
 
 def ustawienia_syntezy(emocje: float) -> dict:
@@ -65,22 +57,12 @@ class SerwerMowy:
     def __init__(self, folder_danych: Path, folder_modeli: Path):
         self.folder_danych = Path(folder_danych)
         self.folder_modeli = Path(folder_modeli)
-        self._proces: subprocess.Popen | None = None
-        self._port = 0
-        self._log: deque = deque(maxlen=100)
+        self._serwer = llama_serwer.Proces("Silnik mowy", glos.BladGlosu, "Za mało pamięci karty na głos.", linii=100)
         self._blokada = threading.Lock()
 
     @property
     def dziala(self) -> bool:
-        return self._proces is not None and self._proces.poll() is None
-
-    def _zmienne(self, exe: Path) -> dict:
-        # czyste środowisko: bez PATH użytkownika (podmiana bibliotek DLL); TEMP - audio.cpp rozpakowuje tam GGUF
-        zmienne = {k: v for k, v in os.environ.items()
-                   if k.upper() in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE",
-                                    "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")}
-        system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
-        return {**zmienne, "PATH": f"{exe.parent}{os.pathsep}{system32}"}
+        return self._serwer.dziala
 
     @property
     def _folder_dowiazan(self) -> Path:
@@ -114,7 +96,7 @@ class SerwerMowy:
 
     def lista_urzadzen(self, exe: Path) -> str:
         lista = subprocess.run([str(exe), "--backend", "vulkan", "--list-devices"], cwd=exe.parent,
-                               env=self._zmienne(exe), capture_output=True, text=True, errors="replace",
+                               env=llama_serwer.czyste_zmienne(exe), capture_output=True, text=True, errors="replace",
                                timeout=60, creationflags=platforma.BEZ_OKNA)
         return lista.stdout + lista.stderr
 
@@ -139,50 +121,29 @@ class SerwerMowy:
         if model is None:
             raise glos.BladGlosu(f"Model {glos.MODELE_MOWY[self.MODEL]['opis']} nie jest zainstalowany (Ustawienia → Głos).")
         model = self._plik_modelu(model)
-        self._port = _wolny_port()
-        konfiguracja = {"host": "127.0.0.1", "port": self._port, "lazy_load": False, "max_loaded_models": 1,
-                        "ui": False, "ui_management": False, **self._konfiguracja(exe, model)}
-        plik = exe.parent.parent / self.PLIK_KONFIGURACJI
-        plik.write_text(json.dumps(konfiguracja, ensure_ascii=False), encoding="utf-8")
-        self._log.clear()
-        self._proces = subprocess.Popen([str(exe), "--config", str(plik)], cwd=exe.parent, env=self._zmienne(exe),
-                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace",
-                                        creationflags=platforma.BEZ_OKNA)
-        platforma.koncz_z_aplikacja(self._proces)  # osierocony serwer trzymałby pamięć karty
-        threading.Thread(target=lambda p=self._proces: self._log.extend(linia.rstrip() for linia in p.stdout),
-                         name="mowa-log", daemon=True).start()
-        koniec = time.monotonic() + LIMIT_STARTU_S
-        while time.monotonic() < koniec:
-            if self._proces.poll() is not None:
-                time.sleep(0.3)
-                raise glos.BladGlosu(self._opis_bledu())
-            try:
-                modele = json.loads(self._zapytanie("GET", "/v1/models", limit_s=2)[1])["data"]
-                if modele and modele[0].get("loaded"):
-                    return
-            except (OSError, ValueError, KeyError, http.client.HTTPException):
-                pass
-            time.sleep(0.5)
-        raise glos.BladGlosu("Silnik mowy nie uruchomił się w ciągu 3 minut.")
+        konfiguracja = {"lazy_load": False, "max_loaded_models": 1, "ui": False, "ui_management": False,
+                        **self._konfiguracja(exe, model)}
+        gb = str(glos.MODELE_MOWY.get(self.MODEL, {}).get("karta_gb", 2.9)).replace(".", ",")
+        self._serwer.pamiec = f"Za mało pamięci karty na głos (potrzeba około {gb} GB). Zamknij programy zajmujące kartę."
+        self._serwer.uruchom(self._polecenie(exe, konfiguracja), exe, self._gotowy, LIMIT_STARTU_S)
 
-    def _opis_bledu(self) -> str:
-        log = "\n".join(self._log)
-        if re.search(r"out of memory|failed to allocate|OutOfDeviceMemory|mem_buffer != NULL", log, re.I):
-            gb = str(glos.MODELE_MOWY.get(self.MODEL, {}).get("karta_gb", 2.9)).replace(".", ",")
-            return f"Za mało pamięci karty na głos (potrzeba około {gb} GB). Zamknij programy zajmujące kartę."
-        return "Silnik mowy zakończył pracę przy starcie: " + (self._log[-1][-300:] if self._log else "nieznany błąd")
+    def _polecenie(self, exe: Path, konfiguracja: dict):
+        """audiocpp_server bierze port z pliku konfiguracji - plik zapisywany dla portu wylosowanego przy starcie."""
+        plik = exe.parent.parent / self.PLIK_KONFIGURACJI
+
+        def polecenie(port: int) -> list[str]:
+            plik.write_text(json.dumps({"host": "127.0.0.1", "port": port, **konfiguracja}, ensure_ascii=False),
+                            encoding="utf-8")
+            return [str(exe), "--config", str(plik)]
+        return polecenie
+
+    def _gotowy(self) -> bool:
+        modele = json.loads(self._zapytanie("GET", "/v1/models", limit_s=2)[1])["data"]
+        return bool(modele and modele[0].get("loaded"))
 
     def _zapytanie(self, metoda: str, sciezka: str, dane: dict | None = None, limit_s: float = 120,
                    tresc: bytes | None = None, typ: str = "application/json"):
-        polaczenie = http.client.HTTPConnection("127.0.0.1", self._port, timeout=limit_s)
-        try:
-            polaczenie.request(metoda, sciezka, headers={"Content-Type": typ},
-                               body=tresc if tresc is not None else json.dumps(dane).encode("utf-8") if dane is not None else None)
-            odp = polaczenie.getresponse()
-            return odp.status, odp.read()
-        finally:
-            polaczenie.close()
+        return self._serwer.zapytanie(metoda, sciezka, dane, limit_s, tresc, typ)
 
     def syntezuj(self, tekst: str, glos_: str, emocje: float, wolny_vram=None, model: str | None = None) -> bytes:
         """Tekst → WAV wybranym modelem (`model`, D103) i głosem `glos_`; BladGlosu z wyjaśnieniem, gdy się nie da.
@@ -208,11 +169,7 @@ class SerwerMowy:
                     gb = str(info["karta_gb"]).replace(".", ",")
                     raise glos.BladGlosu(f"Karta jest zajęta, a {info['nazwa']} potrzebuje około {gb} GB. "
                                          "Zamknij programy zajmujące kartę i spróbuj ponownie.")
-                try:
-                    self._uruchom()
-                except BaseException:
-                    self.zwolnij()
-                    raise
+                self._uruchom()
             dane = {"model": model, "input": tekst, "voice": glos_, "language": "pl"}
             if info["emocje"]:
                 dane["options"] = ustawienia_syntezy(emocje)
@@ -235,9 +192,7 @@ class SerwerMowy:
             raise glos.BladGlosu(f"Synteza głosu ({info['nazwa']}) nie powiodła się ({status}): {opis}")
 
     def zwolnij(self):
-        proces, self._proces = self._proces, None
-        if proces is not None and proces.poll() is None:
-            platforma.zakoncz_drzewo(proces.pid)  # pamięć karty wraca w całości razem z procesem
+        self._serwer.zatrzymaj()  # pamięć karty wraca w całości razem z procesem
 
 
 class SerwerRozpoznawania(SerwerMowy):
@@ -283,11 +238,7 @@ class SerwerRozpoznawania(SerwerMowy):
                   'Content-Type: audio/wav\r\n\r\n').encode() + wav + f"\r\n--{granica}--\r\n".encode()
         with self._blokada:
             if not self.dziala:
-                try:
-                    self._uruchom()
-                except BaseException:
-                    self.zwolnij()
-                    raise
+                self._uruchom()
             t = time.perf_counter()
             try:
                 status, odp = self._zapytanie("POST", "/v1/audio/transcriptions", tresc=tresc, limit_s=300,

@@ -110,8 +110,72 @@ async function api(sciezka, opcje = {}) {
   const odp = await fetch(sciezka, { ...opcje, headers: { "Content-Type": "application/json", ...NAGLOWEK_CZATAI } });
   let dane = null;
   try { dane = await odp.json(); } catch { /* brak treści */ }
-  if (!odp.ok) throw new Error(opisBledu(dane, odp.status));
+  if (!odp.ok) throw bladApi(dane, odp.status);
   return dane;
+}
+
+/** Błąd z odpowiedzi API; kod i czeka_na - karta graficzna zajęta (409 karta_zajeta, D123). */
+function bladApi(dane, status) {
+  const e = new Error(opisBledu(dane, status));
+  e.kod = dane?.kod;
+  e.czekaNa = dane?.czeka_na;
+  return e;
+}
+
+const CZEKANIE_NA_KARTE_MS = 15 * 60_000;
+
+/** D123: karta zajęta (409 karta_zajeta) - ponawiamy co 1 s, najdłużej 15 min, z powodem czekania na widoku.
+    przycisk: na czas czekania „Anuluj czekanie”; pokaz(tekst, blad): gdzie widać powód ("" - koniec czekania);
+    wlasna: czeka_na oznaczające własną pracę - wtedy nie czekamy; anulowane(): np. Stop przy odpowiedzi. */
+async function czekajNaKarte(wykonaj, { przycisk = null, pokaz = (t) => pokazBaner(t, true), wlasna = null,
+  anulowane = () => false } = {}) {
+  const koniec = Date.now() + CZEKANIE_NA_KARTE_MS;
+  let anuluj = false, napis = null, zablokowany = false, czekano = false;
+  const naKlik = (e) => { e.stopImmediatePropagation(); e.preventDefault(); anuluj = true; };
+  try {
+    for (;;) {
+      try {
+        return await wykonaj();
+      } catch (e) {
+        if (e.kod !== "karta_zajeta" || (wlasna && e.czekaNa === wlasna) || Date.now() > koniec) throw e;
+        czekano = true;
+        pokaz(e.message, e);
+        if (przycisk && napis === null) {
+          napis = przycisk.innerHTML;
+          zablokowany = przycisk.disabled;
+          przycisk.dataset.czeka = "1";
+          przycisk.textContent = "Anuluj czekanie";
+          przycisk.disabled = false;
+          przycisk.addEventListener("click", naKlik, true);
+        }
+      }
+      await new Promise((r) => setTimeout(r, 1000));
+      if (anuluj || anulowane()) {
+        const e = new Error("Anulowano czekanie.");
+        e.anulowano = true;
+        throw e;
+      }
+    }
+  } finally {
+    if (napis !== null) {
+      przycisk.removeEventListener("click", naKlik, true);
+      delete przycisk.dataset.czeka;
+      przycisk.innerHTML = napis;
+      przycisk.disabled = zablokowany;
+    }
+    if (czekano) pokaz("");
+  }
+}
+
+/** D123: model czatu oddał kartę Studio (albo głosowi) i wróci sam - wiadomość można pisać i wysłać. */
+const czatWroci = () => Boolean(stan.silnik.karta?.powod);
+
+function opisPowrotuCzatu() {
+  const k = stan.silnik.karta;
+  if (k.pracuje && (k.wlasciciel === "grafika" || k.wlasciciel === "muzyka")) {
+    return `Model czatu wróci, gdy Studio skończy ${k.wlasciciel === "grafika" ? "obraz" : "utwór"}.`;
+  }
+  return "Napisz wiadomość – model czatu wróci po wysłaniu.";
 }
 
 let banerDo = 0; // do kiedy komunikat po akcji użytkownika ma pierwszeństwo przed komunikatami o stanie silnika
@@ -517,24 +581,28 @@ async function generujOdpowiedz(poprzednia = null, dalej = null) {
   if (!dalej) stan.rozmowa.push(odp);
   if (typeof naPoczatekOdpowiedzi === "function") naPoczatekOdpowiedzi(odp); // glos.js: czytanie w trakcie pisania
   let zakoncz;
+  stan.przerwijCzekanie = false;
   stan.koniecGenerowania = new Promise((r) => { zakoncz = r; });
   ustawGenerowanie(true);
   renderuj();
   przewin(true);
   try {
     if (!dalej) await streszczJesliTrzeba(odp, wiadomosci);
-    const r = await fetch("/api/czat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...NAGLOWEK_CZATAI },
-      body: JSON.stringify({ wiadomosci, parametry: stan.parametry, rodzaj: stan.rodzaj,
-        streszczenie: stan.streszczenie, streszczono: stan.streszczono, kontynuacja: dalej ? dalej.content : "",
-        folder: folderCzatu() }),
-    });
-    if (!r.ok) {
-      let dane = null;
-      try { dane = await r.json(); } catch { /* brak treści */ }
-      throw new Error(opisBledu(dane, r.status));
-    }
+    const r = await czekajNaKarte(async () => {  // D123: czat zabrany przez Studio wraca, a my czekamy
+      const r = await fetch("/api/czat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...NAGLOWEK_CZATAI },
+        body: JSON.stringify({ wiadomosci, parametry: stan.parametry, rodzaj: stan.rodzaj,
+          streszczenie: stan.streszczenie, streszczono: stan.streszczono, kontynuacja: dalej ? dalej.content : "",
+          folder: folderCzatu() }),
+      });
+      if (!r.ok) {
+        let dane = null;
+        try { dane = await r.json(); } catch { /* brak treści */ }
+        throw bladApi(dane, r.status);
+      }
+      return r;
+    }, { pokaz: (t) => { odp.uwaga = t || null; renderuj(); }, anulowane: () => stan.przerwijCzekanie });
     await czytajSSE(r.body, (typ, dane) => {
       if (typ === "start" && (dane.usuniete || dane.pominiete_obrazy)) {
         odp.uwaga = [dane.pominiete_obrazy && `Najstarsze obrazy lub nagrania (${dane.pominiete_obrazy}) nie zmieściły się w kontekście - model widzi je jako „[obraz]” / „[nagranie]”.`,
@@ -636,7 +704,7 @@ async function streszczJesliTrzeba(odp, wiadomosci) {
 
 async function wyslij() {
   const tekst = el.pole.value.trim();
-  if ((!tekst && !stan.zalaczniki?.length && !stan.nagrania?.length) || stan.generuje || !modelGotowy()) return;
+  if ((!tekst && !stan.zalaczniki?.length && !stan.nagrania?.length) || stan.generuje || (!modelGotowy() && !czatWroci())) return;
   el.pole.value = "";
   autoRozmiar();
   const obrazy = typeof pobierzZalaczniki === "function" ? pobierzZalaczniki() : [];  // obrazy.js (D76)
@@ -761,6 +829,7 @@ async function zapiszEdycje(i, tekst) {
 }
 
 async function zatrzymaj() {
+  stan.przerwijCzekanie = true;  // D123: Stop kończy też czekanie na kartę
   if (!stan.generuje && !stan.silnik.cykliczne?.trwa) return;  // D114: Stop przerywa też zadanie cykliczne
   try { await api("/api/czat/stop", { method: "POST" }); } catch { /* strumień i tak się zakończy */ }
 }
@@ -1214,22 +1283,27 @@ function aktualizujKontrolki() {
   const wybrany = el.wyborModelu.value;
   const zaladowany = (s.stan === "gotowy" || s.stan === "generuje") && s.model_id === wybrany;
 
-  el.ladowanie.textContent = s.stan === "laduje" ? "Ładowanie…" : zaladowany ? "Wyładuj" : "Załaduj";
-  el.ladowanie.disabled = s.stan === "laduje" || stan.generuje || !wybrany;
+  if (!el.ladowanie.dataset.czeka) {  // „Anuluj czekanie” (czekajNaKarte) zostaje do końca czekania
+    el.ladowanie.textContent = s.stan === "laduje" ? "Ładowanie…" : zaladowany ? "Wyładuj" : "Załaduj";
+    el.ladowanie.disabled = s.stan === "laduje" || stan.generuje || !wybrany;
+  }
   el.wyborModelu.disabled = s.stan === "laduje" || stan.generuje;
   el.kwantyzacja.disabled = s.stan === "laduje" || stan.generuje || zaladowany;
 
   const gotowy = s.stan === "gotowy" || s.stan === "generuje";
-  el.pole.disabled = !gotowy;
-  el.pole.placeholder = gotowy ? "Napisz wiadomość…" : s.stan === "laduje" ? "Ładowanie modelu…" : "Najpierw załaduj model";
-  el.wyslij.disabled = s.stan !== "gotowy" || stan.generuje;
+  const wroci = !gotowy && czatWroci();  // D123: czat oddał kartę Studio - nie „Najpierw załaduj model”
+  el.pole.disabled = !gotowy && !wroci;
+  el.pole.placeholder = gotowy ? "Napisz wiadomość…" : wroci ? opisPowrotuCzatu()
+    : s.stan === "laduje" ? "Ładowanie modelu…" : "Najpierw załaduj model";
+  el.wyslij.disabled = (s.stan !== "gotowy" && !wroci) || stan.generuje;
   if (typeof odswiezSpinacz === "function") odswiezSpinacz();  // obrazy.js (D76)
 
   $("znajdz-pierwszy").hidden = stan.modele.length > 0;
   if (!stan.modele.length) {
     el.powitanieKrok.textContent = "Nie masz jeszcze zainstalowanego modelu. Znajdź go na Hugging Face i zainstaluj jednym przyciskiem.";
   } else if (!gotowy) {
-    el.powitanieKrok.textContent = s.stan === "laduje" ? "Ładuję model…" : "Wybierz model u góry i kliknij Załaduj.";
+    el.powitanieKrok.textContent = czatWroci() ? opisPowrotuCzatu()
+      : s.stan === "laduje" ? "Ładuję model…" : "Wybierz model u góry i kliknij Załaduj.";
   } else {
     el.powitanieKrok.textContent = "Model jest gotowy. Napisz pierwszą wiadomość.";
   }
@@ -1293,6 +1367,7 @@ function zastosujStatus(s) {
   // komunikaty o stanie silnika nie zasłaniają świeżych komunikatów po akcji użytkownika (banerStanu)
   if (stan.bladPolaczenia) banerStanu("Brak połączenia z serwerem CzatAI. Uruchom aplikację ponownie (start.bat).");
   else if (s.blad) banerStanu(s.blad);
+  else if (s.karta?.blad) banerStanu(`Nie udało się przywrócić modelu czatu: ${s.karta.blad}`);
   else if (!s.cuda) banerStanu("Nie wykryto karty NVIDIA z CUDA: modele działają na procesorze, znacznie wolniej.", true);
   else if (s.ostrzezenie && (s.stan === "gotowy" || s.stan === "generuje")) banerStanu(s.ostrzezenie, true);
   else if (s.offload > 0 && (s.stan === "gotowy" || s.stan === "generuje")) {
@@ -1346,14 +1421,14 @@ async function przelaczModel() {
     if (s.stan === "gotowy" && s.model_id === wybrany) {
       await api("/api/silnik/wyladuj", { method: "POST" });
     } else if (wybrany) {
-      await api("/api/silnik/zaladuj", {
+      await czekajNaKarte(() => api("/api/silnik/zaladuj", {
         method: "POST",
         body: JSON.stringify({ model_id: wybrany, kwantyzacja: el.kwantyzacja.value,
           na_procesorze: typeof glosPotrzebny === "function" && glosPotrzebny() }), // D56: karta dla głosu
-      });
+      }), { przycisk: el.ladowanie });
     }
   } catch (e) {
-    pokazBaner(e.message);
+    if (!e.anulowano) pokazBaner(e.message);
     return;
   }
   await odswiezStatus();

@@ -12,10 +12,7 @@ import hashlib
 import http.client
 import json
 import os
-import secrets
-import socket
 import sqlite3
-import subprocess
 import threading
 import time
 from pathlib import Path
@@ -24,7 +21,6 @@ import numpy as np
 
 import grafika
 import llama_serwer
-import platforma
 
 REPO = "ggml-org/bge-m3-Q8_0-GGUF"
 PLIK = "bge-m3-q8_0.gguf"
@@ -102,80 +98,42 @@ class Indeks:
                 self._polaczenie = None
 
 
-def _wolny_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
 class SerwerWektorow:
     """llama-server z modelem bge-m3 na procesorze; startuje przy pierwszym użyciu, kończy po bezczynności."""
 
     def __init__(self, folder_danych: Path, folder_modeli: Path):
         self.folder_danych, self.folder_modeli = Path(folder_danych), Path(folder_modeli)
-        self._proces: subprocess.Popen | None = None
-        self._port, self._klucz = 0, ""
+        self._serwer = llama_serwer.Proces("Serwer wyszukiwania po znaczeniu", BladWektorow,
+                                           "Za mało pamięci na model wyszukiwania po znaczeniu. Zamknij inne programy.")
         self._blokada = threading.Lock()
         self._ostatnio = 0.0
-        threading.Thread(target=self._pilnuj_bezczynnosci, name="wektory-bezczynnosc", daemon=True).start()
 
     @property
     def dziala(self) -> bool:
-        return self._proces is not None and self._proces.poll() is None
+        return self._serwer.dziala
 
     def _uruchom(self):
         model = sciezka_modelu(self.folder_modeli)
         if model is None:
             raise BladWektorow("Model wyszukiwania po znaczeniu nie jest zainstalowany (panel Pliki rozmowy).")
         exe = llama_serwer.sciezka_serwera(self.folder_danych)
-        self._port, self._klucz = _wolny_port(), secrets.token_urlsafe(32)
-        polecenie = [str(exe), "-m", str(model), "--embeddings", "--host", "127.0.0.1", "--port", str(self._port),
-                     "-c", "8192", "-b", "4096", "-ub", "4096", "-ngl", "0", "-t", str(min(8, os.cpu_count() or 4)),
-                     "--no-webui"]
-        # czyste środowisko jak przy silniku czatu: bez PATH użytkownika, klucz tylko w zmiennej
-        zmienne = {k: v for k, v in os.environ.items()
-                   if k.upper() in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA", "USERPROFILE",
-                                    "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")}
-        system32 = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
-        zmienne.update(PATH=f"{exe.parent}{os.pathsep}{system32}", LLAMA_API_KEY=self._klucz)
-        self._proces = subprocess.Popen(polecenie, cwd=exe.parent, env=zmienne, stdin=subprocess.DEVNULL,
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                        creationflags=platforma.BEZ_OKNA)
-        platforma.koncz_z_aplikacja(self._proces)
-        koniec = time.monotonic() + LIMIT_STARTU_S
-        while time.monotonic() < koniec:
-            if self._proces.poll() is not None:
-                raise BladWektorow("Serwer wyszukiwania po znaczeniu zakończył pracę przy starcie.")
-            try:
-                if self._zapytanie("GET", "/health", limit_s=2).get("status") == "ok":
-                    return
-            except (OSError, ValueError, http.client.HTTPException, BladWektorow):
-                pass  # jeszcze nie słucha albo odpowiada 503 „Loading model”
-            time.sleep(0.3)
-        raise BladWektorow("Serwer wyszukiwania po znaczeniu nie uruchomił się w ciągu minuty.")
+        polecenie = lambda port: [str(exe), "-m", str(model), "--embeddings", "--host", "127.0.0.1",  # noqa: E731
+                                  "--port", str(port), "-c", "8192", "-b", "4096", "-ub", "4096", "-ngl", "0",
+                                  "-t", str(min(8, os.cpu_count() or 4)), "--no-webui"]
+        self._serwer.uruchom(polecenie, exe, lambda: self._zapytanie("GET", "/health", limit_s=2).get("status") == "ok",
+                             LIMIT_STARTU_S, klucz=True)
 
     def _zapytanie(self, metoda: str, sciezka: str, dane=None, limit_s: float = 300) -> dict:
-        polaczenie = http.client.HTTPConnection("127.0.0.1", self._port, timeout=limit_s)
-        try:
-            polaczenie.request(metoda, sciezka, body=json.dumps(dane) if dane is not None else None,
-                               headers={"Authorization": f"Bearer {self._klucz}", "Content-Type": "application/json"})
-            odp = polaczenie.getresponse()
-            tresc = odp.read()
-            if odp.status != 200:
-                raise BladWektorow(f"Serwer wyszukiwania po znaczeniu zwrócił błąd {odp.status}.")
-            return json.loads(tresc)
-        finally:
-            polaczenie.close()
+        status, tresc = self._serwer.zapytanie(metoda, sciezka, dane, limit_s)
+        if status != 200:
+            raise BladWektorow(f"Serwer wyszukiwania po znaczeniu zwrócił błąd {status}.")
+        return json.loads(tresc)
 
     def osadz(self, teksty: list[str]) -> np.ndarray:
         """Wektory tekstów (znormalizowane)."""
         with self._blokada:
             if not self.dziala:
-                try:
-                    self._uruchom()
-                except BaseException:
-                    self.zwolnij()
-                    raise
+                self._uruchom()
             self._ostatnio = time.monotonic()
             try:
                 dane = self._zapytanie("POST", "/v1/embeddings", {"input": teksty})["data"]
@@ -187,18 +145,15 @@ class SerwerWektorow:
         return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9)
 
     def zwolnij(self):
-        proces, self._proces = self._proces, None
-        if proces is not None and proces.poll() is None:
-            platforma.zakoncz_drzewo(proces.pid)
+        self._serwer.zatrzymaj()
 
-    def _pilnuj_bezczynnosci(self):
-        while True:
-            time.sleep(30)
-            if self.dziala and time.monotonic() - self._ostatnio > BEZCZYNNOSC_S and self._blokada.acquire(blocking=False):
-                try:
-                    self.zwolnij()
-                finally:
-                    self._blokada.release()
+    def zwolnij_gdy_bezczynny(self) -> None:
+        """Woła pętla bezczynności aplikacji: po BEZCZYNNOSC_S bez użycia serwer kończy pracę (nie w trakcie liczenia)."""
+        if self.dziala and time.monotonic() - self._ostatnio > BEZCZYNNOSC_S and self._blokada.acquire(blocking=False):
+            try:
+                self.zwolnij()
+            finally:
+                self._blokada.release()
 
 
 class Wyszukiwanie:

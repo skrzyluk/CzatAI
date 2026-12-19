@@ -92,6 +92,13 @@ function ustawDomyslne() {
 }
 est.model.addEventListener("change", () => { ustawDomyslne(); stanStudia.wybraneLory.clear(); odswiezLory(); });
 
+/** D123: powód czekania na kartę w miejscu komunikatów Studio; praca rusza sama. */
+const pokazCzekanie = (co) => (t, e) => {
+  est.karta.textContent = e?.czekaNa === "czat" ? `Czekam, aż model czatu skończy odpowiedź – ${co} ruszy sam.` : t;
+};
+
+const BEZ_POSTEPU_MS = 2 * 60_000;
+
 function pokazKarte(zaladowany) {
   est.karta.textContent = zaladowany
     ? `Na karcie: ${nazwaRepo(zaladowany)} (model czatu wyładowany, wróci po wyjściu ze Studio albo po 5 min bez generowania).`
@@ -114,10 +121,11 @@ async function generuj(p = parametry()) {
   if (!p.opis) { est.opis.focus(); return; }
   est.generuj.disabled = true;
   try {
-    sledz(await api("/api/studio/generuj", { method: "POST", body: JSON.stringify(p) }));
+    sledz(await czekajNaKarte(() => api("/api/studio/generuj", { method: "POST", body: JSON.stringify(p) }),
+      { przycisk: est.generuj, wlasna: "grafika", pokaz: pokazCzekanie("obraz") }));
   } catch (e) {
     est.generuj.disabled = false;
-    est.karta.textContent = e.message;
+    est.karta.textContent = e.anulowano ? "" : e.message;
   }
 }
 est.form.addEventListener("submit", (e) => { e.preventDefault(); generuj(); });
@@ -156,13 +164,15 @@ function sledz(p) {
     k.querySelector(".postep").setAttribute("aria-valuenow", String(proc));
     if (p.podglad) k.querySelector(".studio-podglad-trwa").replaceChildren(obrazek(`data:image/png;base64,${p.podglad}`, "Podgląd w trakcie"));
     pokazKarte(p.repo);
+    if (p.krok !== stanStudia.krok || !stanStudia.krokOd) Object.assign(stanStudia, { krok: p.krok, krokOd: Date.now() });
+    if (Date.now() - stanStudia.krokOd > BEZ_POSTEPU_MS) est.karta.textContent = "Obraz nie robi postępu od 2 min. Możesz go anulować.";
     stanStudia.timer = setTimeout(async () => {
       try { sledz(await api("/api/studio/postep")); } catch { stanStudia.timer = setTimeout(() => sledz(p), 2000); }
     }, 500);
     return;
   }
   k.remove();
-  stanStudia.trwa = null;
+  Object.assign(stanStudia, { trwa: null, krok: null, krokOd: null });
   est.generuj.disabled = !stanStudia.modele.length;
   if (p.status === "failed") est.karta.textContent = p.blad || "Generowanie nie powiodło się.";
   else if (p.status === "cancelled") est.karta.textContent = "Anulowano.";
@@ -301,13 +311,16 @@ $("obraz-powieksz").addEventListener("click", async () => {
   b.disabled = true;
   b.textContent = "Powiększam…";
   try {
-    const d = await api("/api/studio/powieksz", { method: "POST", body: JSON.stringify({ id: o.id }) });
+    const d = await czekajNaKarte(() => api("/api/studio/powieksz", { method: "POST", body: JSON.stringify({ id: o.id }) }),
+      { przycisk: b, wlasna: "grafika", pokaz: (tekst, e) => { if (tekst) pokazBlad(e?.czekaNa === "czat"  // D123
+        ? "Czekam, aż model czatu skończy odpowiedź – powiększanie ruszy samo." : tekst); } });
     stanStudia.obrazy = d.obrazy;
     renderujGalerie();
     b.textContent = "Powiększ ×4";
     otworzObraz(d.obrazy.find((x) => x.id === d.nowy) || o);
   } catch (e) {
-    pokazBlad(e.message);
+    if (e.anulowano) otworzObraz(o);  // opis obrazu zamiast powodu czekania
+    else pokazBlad(e.message);
     b.disabled = false;
     b.textContent = "Powiększ ×4";
   }

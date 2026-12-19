@@ -80,11 +80,14 @@ def koncz_z_aplikacja(proces: subprocess.Popen) -> None:
         uchwyt = k32.CreateJobObjectW(None, None)
         limity = Limity(LimitFlags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         if not uchwyt or not k32.SetInformationJobObject(uchwyt, 9, ctypes.byref(limity), ctypes.sizeof(limity)):
+            print(f"Uwaga: Job Object niedostępny (błąd {ctypes.get_last_error()}) - po awarii CzatAI "
+                  "proces silnika może zostać w pamięci.", flush=True)  # D123
             return
         _zadanie = uchwyt
     proces_uchwyt = k32.OpenProcess(0x0100 | 0x0001, False, proces.pid)  # PROCESS_SET_QUOTA | PROCESS_TERMINATE
+    if not proces_uchwyt or not k32.AssignProcessToJobObject(_zadanie, proces_uchwyt):
+        print(f"Uwaga: procesu {proces.pid} nie dołączono do Job Object (błąd {ctypes.get_last_error()}).", flush=True)
     if proces_uchwyt:
-        k32.AssignProcessToJobObject(_zadanie, proces_uchwyt)
         k32.CloseHandle(proces_uchwyt)
 
 

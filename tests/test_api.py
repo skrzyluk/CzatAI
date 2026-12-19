@@ -56,6 +56,7 @@ class AtrapaSilnika:
                 "vram": {"uzyte": 1, "calkowite": 4 * 1024**3}}
 
     na_procesorze = False
+    ostatnie_ladowanie = None  # D123: z kwantyzacją do przywrócenia czatu
 
     def zaladuj_w_tle(self, model_id, folder, kwantyzacja, max_kontekst=8192, zaufaj_kodowi=False, na_procesorze=False):
         self.zaladowano = (model_id, folder, kwantyzacja)
@@ -83,6 +84,9 @@ PROFIL_TESTOWY = {"wersja": 2, "typ": "cuda", "rdzenie_wydajne": 4, "gpu": "Test
 def atrapa(monkeypatch, tmp_path):
     s = AtrapaSilnika()
     monkeypatch.setattr(aplikacja, "silnik", s)
+    monkeypatch.setattr(aplikacja, "karta_", aplikacja.nowa_karta())  # D123: bez stanu karty z innych testów
+    monkeypatch.setattr(aplikacja, "wolny_vram", lambda: None)  # nie prawdziwa karta (arbiter czeka na wolną pamięć)
+    monkeypatch.setattr(aplikacja, "wolny_ram", lambda: 32 * 1024**3)  # D124: nie prawdziwy RAM komputera
     monkeypatch.setattr(aplikacja, "_media_rozmowy", lambda: None)  # D92: bez zależności od modeli na tym komputerze
     # profil sprzętu i baza nie mogą trafić do prawdziwego folderu dane/
     monkeypatch.setattr(aplikacja, "PLIK_SPRZETU", tmp_path / "sprzet.json")
@@ -608,25 +612,27 @@ def test_mowa_tylko_z_emocjami(atrapa, klient, monkeypatch):
 
 
 def test_miejsce_na_glos_przenosi_model_czatu(atrapa, klient, monkeypatch):
-    monkeypatch.setattr(aplikacja, "_czat_przeniesiony", False)
     zwolnione = []
     monkeypatch.setattr(aplikacja.serwer_mowy, "zwolnij", lambda: zwolnione.append(True))
-    monkeypatch.setattr(aplikacja, "wolny_vram", lambda: 6 * 1024**3)
+    monkeypatch.setattr(aplikacja, "_ram_czatu", lambda: 5 * 1024**3)
+    monkeypatch.setattr(aplikacja, "wolny_ram", lambda: 6 * 1024**3)  # D124: czat obok głosu zostawiłby < 2 GB RAM
+    wyladowano = []
+    monkeypatch.setattr(atrapa, "wyladuj", lambda: wyladowano.append(True), raising=False)
     klient.post("/api/glos/miejsce", json={"potrzebne": True})
-    assert not getattr(atrapa, "przeniesiono", [])  # dość miejsca na karcie - model zostaje
-    monkeypatch.setattr(aplikacja, "wolny_vram", lambda: 1024**3)
+    assert wyladowano and not getattr(atrapa, "przeniesiono", [])
+    assert klient.get("/api/silnik/status").json()["karta"]["decyzja"]["wolny_ram"] == 6 * 1024**3  # liczby w statusie
+    klient.post("/api/glos/miejsce", json={"potrzebne": False})  # atrapa została gotowa - nic do przywrócenia
+    monkeypatch.setattr(aplikacja, "wolny_ram", lambda: 32 * 1024**3)  # dość RAM: czat na procesor (D56)
     klient.post("/api/glos/miejsce", json={"potrzebne": True})
     assert atrapa.przeniesiono == [True]
     klient.post("/api/glos/miejsce", json={"potrzebne": True})
     assert atrapa.przeniesiono == [True]  # już na procesorze
+    monkeypatch.setattr(aplikacja, "wolny_vram", lambda: 6 * 1024**3)  # głos zwolnił kartę (D123: czat czeka na NVML)
     klient.post("/api/glos/miejsce", json={"potrzebne": False})
     assert atrapa.przeniesiono == [True, False] and zwolnione  # głos zwalnia kartę, model wraca
     klient.post("/api/glos/miejsce", json={"potrzebne": False})
     assert atrapa.przeniesiono == [True, False]  # wraca tylko model przeniesiony dla głosu
-    # głos już działa, a model czatu załadował się obok na kartę: mimo „wolnej” pamięci czat idzie na procesor
-    monkeypatch.setattr(aplikacja, "wolny_vram", lambda: 6 * 1024**3)
-    monkeypatch.setattr(type(aplikacja.serwer_mowy), "dziala", property(lambda self: True))
-    klient.post("/api/glos/miejsce", json={"potrzebne": True})
+    klient.post("/api/glos/miejsce", json={"potrzebne": True})  # D124: także przy wolnej karcie (bez „zmieszczą się obok”)
     assert atrapa.przeniesiono == [True, False, True]
 
 
@@ -767,7 +773,7 @@ def test_studio_powieksza_do_nowego_obrazu(atrapa, klient, monkeypatch, tmp_path
     monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
     galeria = aplikacja.studio.Galeria(tmp_path / "galeria")
     monkeypatch.setattr(aplikacja, "galeria", galeria)
-    monkeypatch.setattr(aplikacja, "_zwolnij_karte_dla_grafiki", lambda: None)
+    monkeypatch.setattr(aplikacja.karta_, "zajmij", lambda kto: None)
     png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==")
     maly = png[:16] + (512).to_bytes(4, "big") + (256).to_bytes(4, "big") + png[24:]
     id_ = galeria.zapisz(maly, {"repo": "a/sdxl", "parametry": {"opis": "lis", "szerokosc": 512, "wysokosc": 256}})
@@ -787,12 +793,11 @@ def test_studio_zwalnia_karte_zapisuje_galerie_i_oddaje_czat(atrapa, klient, mon
     serwer = AtrapaSerweraGrafiki()
     monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
     monkeypatch.setattr(aplikacja, "galeria", aplikacja.studio.Galeria(tmp_path / "galeria"))
-    monkeypatch.setattr(aplikacja, "_czat_do_przywrocenia", None)
     monkeypatch.setattr(aplikacja, "_opis_grafiki", lambda repo: {"repo": repo, "nazwa_rodziny": "FLUX.1",
                                                                   "ustawienia": {"kroki": 4, "cfg": 1.0, "sampler": "euler", "rozmiar": 512}})
     wyladowano, przywrocono = [], []
     monkeypatch.setattr(atrapa, "wyladuj", lambda: wyladowano.append(True) or setattr(atrapa, "stan", "brak"), raising=False)
-    monkeypatch.setattr(aplikacja, "zaladuj", lambda z: przywrocono.append(z))
+    monkeypatch.setattr(aplikacja, "_laduj", lambda z, recznie=False: przywrocono.append(z))
     atrapa.stan = "gotowy"
     odp = klient.post("/api/studio/generuj", json={"repo": "a/flux", "opis": "lis", "liczba": 2, "ziarno": 7})
     assert odp.status_code == 202, odp.text
@@ -803,6 +808,102 @@ def test_studio_zwalnia_karte_zapisuje_galerie_i_oddaje_czat(atrapa, klient, mon
     atrapa.stan = "generuje"
     assert klient.post("/api/studio/generuj", json={"repo": "a/flux", "opis": "lis"}).status_code == 409
     assert klient.get("/api/studio/obraz/..%2F..%2Fczatai.db").status_code == 404
+
+
+def test_zaladuj_nie_przerywa_pracy_studio(atrapa, klient, monkeypatch, tmp_path):
+    """D123 (dawniej „Załaduj” po cichu przerywał obraz i utwór): w trakcie pracy 409 karta_zajeta bez skutków,
+    a bezczynne Studio oddaje kartę, choć czat nie wraca sam - użytkownik ładuje swój model."""
+    serwer = AtrapaSerweraGrafiki()
+    monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
+    monkeypatch.setattr(aplikacja, "galeria", aplikacja.studio.Galeria(tmp_path / "galeria"))
+    monkeypatch.setattr(aplikacja, "_opis_grafiki", lambda repo: {"repo": repo, "nazwa_rodziny": "FLUX.1",
+                                                                  "ustawienia": {"kroki": 4, "cfg": 1.0, "sampler": "euler", "rozmiar": 512}})
+    monkeypatch.setattr(atrapa, "wyladuj", lambda: setattr(atrapa, "stan", "brak"), raising=False)
+    folder = tmp_path / "modele" / "autor--inny"
+    folder.mkdir(parents=True)
+    (folder / "model.gguf").write_bytes(b"GGUF")
+    monkeypatch.setattr(aplikacja.modele, "znajdz", lambda f, id_: folder if id_ == "autor/inny" else None)
+    monkeypatch.setattr(aplikacja.llama_serwer, "sciezka_serwera", lambda *a: folder)
+    atrapa.stan = "gotowy"
+    assert klient.post("/api/studio/generuj", json={"repo": "a/flux", "opis": "lis"}).status_code == 202
+    serwer.pracuje = True
+    przerwano = []
+    serwer.anuluj = lambda: przerwano.append("obraz")
+    odp = klient.post("/api/silnik/zaladuj", json={"model_id": "autor/inny"})
+    assert odp.status_code == 409 and odp.json()["kod"] == "karta_zajeta" and odp.json()["czeka_na"] == "grafika"
+    assert przerwano == [] and serwer.zwolniono == 0 and atrapa.zaladowano is None
+    with TestClient(aplikacja.app, base_url=f"http://127.0.0.1:{aplikacja.PORT}", headers={"X-CzatAI": "1"}) as k:
+        odp = k.post("/api/czat", json={"wiadomosci": [{"role": "user", "content": "hej"}]})
+    assert odp.status_code == 409 and "Studio tworzy teraz obraz" in odp.json()["detail"]  # nie „Najpierw załaduj model”
+    serwer.pracuje = False
+    assert klient.post("/api/silnik/zaladuj", json={"model_id": "autor/inny"}).status_code == 202
+    assert serwer.zwolniono == 1 and atrapa.zaladowano[0] == "autor/inny"
+    assert klient.post("/api/studio/zwolnij").json()["wraca"] is None  # „Załaduj” wygrał - czat nie wraca sam
+
+
+def test_obraz_w_rozmowie_zwalnia_glos_i_oddaje_czat_po_karencji(atrapa, klient, monkeypatch, tmp_path):
+    """D49/D92: obraz z rozmowy zwalnia głos i wyładowuje czat od razu; czat wraca po karencji (D123: 60 s)
+    albo z następną wiadomością."""
+    serwer = AtrapaSerweraGrafiki()
+    monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
+    monkeypatch.setattr(aplikacja, "galeria", aplikacja.studio.Galeria(tmp_path / "galeria"))
+    monkeypatch.setattr(aplikacja, "_opis_grafiki", lambda repo: {"repo": repo, "nazwa": "Flux", "nazwa_rodziny": "FLUX.1",
+                                                                  "ustawienia": {"kroki": 4, "cfg": 1.0, "sampler": "euler", "rozmiar": 512}})
+    glos = []
+    monkeypatch.setattr(aplikacja.serwer_mowy, "zwolnij", lambda: glos.append("zwolniony"))
+    monkeypatch.setattr(atrapa, "wyladuj", lambda: setattr(atrapa, "stan", "brak"), raising=False)
+    wraca = []
+    monkeypatch.setattr(aplikacja, "_laduj", lambda z, recznie=False: wraca.append(z) or setattr(atrapa, "stan", "laduje"))
+    atrapa.stan = "gotowy"
+    kroki = aplikacja._tworz_obraz("a/flux", "lis", aplikacja.threading.Event())
+    with pytest.raises(StopIteration) as koniec:
+        while True:
+            next(kroki)
+    assert koniec.value.value["rodzaj"] == "obraz" and glos == ["zwolniony"] and atrapa.stan == "brak"
+    assert wraca == [] and not serwer.zwolniono  # karencja: karta jeszcze u grafiki
+    odp = klient.post("/api/czat", json={"wiadomosci": [{"role": "user", "content": "hej"}]})
+    assert odp.status_code == 409 and odp.json()["czeka_na"] == "czat"  # przeglądarka ponowi, gdy czat wróci
+    assert wraca[0].model_id == "autor/zaladowany" and serwer.zwolniono
+
+
+def test_obraz_w_rozmowie_gdy_studio_pracuje(atrapa, monkeypatch, tmp_path):
+    """D92/D123: karta zgody od razu mówi, że Studio tworzy obraz - bez czekania i bez skutków ubocznych."""
+    serwer = AtrapaSerweraGrafiki()
+    monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
+    monkeypatch.setattr(aplikacja, "_opis_grafiki", lambda repo: {"repo": repo, "nazwa_rodziny": "FLUX.1",
+                                                                  "ustawienia": {"kroki": 4, "cfg": 1.0, "sampler": "euler", "rozmiar": 512}})
+    aplikacja.karta_.wlasciciel, serwer.pracuje = "muzyka", True
+    monkeypatch.setattr(aplikacja, "serwer_muzyki", serwer)
+    with pytest.raises(aplikacja.grafika.BladGrafiki, match="Studio tworzy teraz utwór – kliknij „Utwórz” ponownie"):
+        next(aplikacja._tworz_obraz("a/flux", "lis", aplikacja.threading.Event()))
+    assert atrapa.stan == "gotowy" and serwer.zadanie is None
+
+
+def test_glos_nie_startuje_w_czasie_pracy_studio(atrapa, klient, monkeypatch):
+    """Błąd 6 (D123): synteza w czasie pracy Studio uruchamiała drugi proces na karcie."""
+    serwer = AtrapaSerweraGrafiki()
+    serwer.pracuje = True
+    monkeypatch.setattr(aplikacja, "serwer_grafiki", serwer)
+    aplikacja.karta_.wlasciciel = "grafika"
+    klient.put("/api/ustawienia", json={"glos_model": "chatterbox"})
+    monkeypatch.setattr(aplikacja, "_model_czytania", lambda u: "chatterbox")
+    monkeypatch.setattr(aplikacja.serwer_mowy, "syntezuj", lambda *a: pytest.fail("drugi proces na karcie"))
+    odp = klient.post("/api/glos/mow", json={"tekst": "Cześć"})
+    assert odp.status_code == 409 and odp.json()["czeka_na"] == "grafika"
+
+
+def test_zwolnij_wszystko_przy_wyjsciu(atrapa, monkeypatch):
+    """D123: przy wyjściu procesy silników kończą się od razu; błąd jednego nie zatrzymuje reszty."""
+    zwolnione = []
+    for nazwa in ("serwer_grafiki", "serwer_muzyki", "serwer_mowy", "rozpoznawanie"):
+        monkeypatch.setattr(getattr(aplikacja, nazwa), "zwolnij", lambda n=nazwa: zwolnione.append(n))
+    monkeypatch.setattr(aplikacja.wyszukiwanie.serwer, "zwolnij", lambda: zwolnione.append("wektory"))
+
+    def zajety():
+        raise Zajety("Model generuje odpowiedź.")
+    monkeypatch.setattr(atrapa, "wyladuj", zajety, raising=False)
+    aplikacja.zwolnij_wszystko()
+    assert zwolnione == ["serwer_grafiki", "serwer_muzyki", "serwer_mowy", "rozpoznawanie", "wektory"]
 
 
 def test_studio_lora_zgodnosc_i_limit(atrapa, klient, monkeypatch, tmp_path):

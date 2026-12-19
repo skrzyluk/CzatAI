@@ -991,6 +991,40 @@ const czekajNa = async (warunek, ms = 10000) => { for (const koniec = Date.now()
   w.eval("em.potwierdz.close()"); await czekaj(200);
   w.location.hash = "#czat"; await czekaj(300);
 
+  // D123: karta zajęta przez Studio - „Załaduj” czeka (409 karta_zajeta), ponawia co 1 s, „Anuluj czekanie” przerywa
+  const fetchKarty = w.fetch;
+  let zajeta = 1, zaladowania = 0;
+  w.fetch = async (u, o = {}) => {
+    if (!/\/api\/silnik\/zaladuj$/.test(String(u))) return fetchKarty(u, o);
+    zaladowania++;
+    const odp = zaladowania > zajeta ? [{ stan: "laduje" }, 202]
+      : [{ detail: "Studio tworzy teraz obraz. Model czatu załaduje się sam, gdy skończy.", kod: "karta_zajeta", czeka_na: "grafika" }, 409];
+    return new Response(JSON.stringify(odp[0]), { status: odp[1], headers: { "Content-Type": "application/json" } });
+  };
+  const przygotujZaladuj = () => w.eval(`el.wyborModelu.replaceChildren(new Option("a/Czeka", "a/Czeka")); el.wyborModelu.value = "a/Czeka";
+    stan.silnik = { ...stan.silnik, stan: "brak", model_id: null }; aktualizujKontrolki();`);
+  przygotujZaladuj();
+  $("przycisk-ladowania").click(); await czekaj(300);
+  wynik($("przycisk-ladowania").textContent === "Anuluj czekanie" && $("baner").textContent.startsWith("Studio tworzy teraz obraz"),
+    "karta zajęta: „Załaduj” zmienia się w „Anuluj czekanie”, baner podaje powód");
+  await czekajNa(() => zaladowania >= 2, 3000); await czekaj(200);
+  wynik(zaladowania === 2 && $("przycisk-ladowania").textContent !== "Anuluj czekanie", "karta zajęta: ponowienie po 1 s ładuje model");
+  zajeta = Infinity; zaladowania = 0;
+  przygotujZaladuj();
+  $("przycisk-ladowania").click(); await czekaj(300);
+  $("przycisk-ladowania").click(); await czekaj(2500);
+  wynik(zaladowania === 1 && $("przycisk-ladowania").textContent !== "Anuluj czekanie", "karta zajęta: „Anuluj czekanie” zatrzymuje zapytania");
+  w.fetch = fetchKarty;
+  // czat wyładowany przez Studio: zamiast „Najpierw załaduj model” powód, a pole i „Wyślij” czynne
+  w.eval(`zastosujStatus({ ...stan.silnik, stan: "brak", model_id: null, blad: null,
+    karta: { wlasciciel: "grafika", pracuje: true, powod: "Karta graficzna jest zajęta przez Studio.", czat: {}, blad: null } })`);
+  wynik($("pole").placeholder === "Model czatu wróci, gdy Studio skończy obraz." && !$("pole").disabled,
+    "czat wyładowany przez Studio: pole czynne, powód zamiast „Najpierw załaduj model”");
+  w.eval(`zastosujStatus({ ...stan.silnik, karta: { ...stan.silnik.karta, pracuje: false } })`);
+  wynik($("pole").placeholder === "Napisz wiadomość – model czatu wróci po wysłaniu." && !$("wyslij").disabled,
+    "karencja po obrazie: „Napisz wiadomość – model czatu wróci po wysłaniu.”");
+  await odswiezStatusTestowy(); await czekaj(300);
+
   console.log(bledy.length ? `\nBŁĘDY (${bledy.length}):\n - ${bledy.join("\n - ")}` : "\nWSZYSTKO OK");
   w.close();
   process.exit(bledy.length ? 1 : 0);
