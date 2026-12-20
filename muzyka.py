@@ -1,7 +1,7 @@
 """Muzyka w Studio (etap M3, D90): ACE-Step 1.5 (piosenki, także po polsku) i Stable Audio 3 Small Music
 (instrumentalne) w audio.cpp - tym samym programie co głos (D55), bez nowych zależności.
 
-Pomiar 2026-11-07 (RTX 3050 4 GB, audio.cpp v0.9.4): Stable Audio na karcie - 30 s muzyki w 8,5 s, z modelem
+Pomiar 2026-11-07 (karta 4 GB, audio.cpp v0.9.4): Stable Audio na karcie - 30 s muzyki w 8,5 s, z modelem
 w pamięci 20 s w 1,4 s; ACE-Step na karcie 4 GB się nie mieści (twórcy: szczyt ok. 12,6 GB), na procesorze
 30 s w ok. 2 min (RTF ok. 4). Urządzenie wybieramy z profilu sprzętu (decyzja: katalog z wymaganiami, liczony
 dla profilu - po ponownym wykryciu sprzętu od razu inny wynik). Backend audio.cpp jest wspólny dla procesu,
@@ -50,7 +50,7 @@ def ocena(w: dict, sprzet: dict) -> str:
 
 
 def szacowany_czas(w: dict, sprzet: dict, dlugosc_s: float) -> float | None:
-    """Czas generowania z pomiaru (RTF na RTX 3050 4 GB albo i7-13620H) - na innym sprzęcie tylko orientacyjnie."""
+    """Czas generowania z pomiaru (RTF na karcie 4 GB albo procesorze 10-rdzeniowym) - na innym sprzęcie tylko orientacyjnie."""
     u = urzadzenie(w, sprzet)
     rtf = (w.get("rtf") or {}).get(u)  # D96: modele niesprawdzone - bez pomiaru, bez szacunku
     return round(dlugosc_s * rtf, 1) if u and rtf else None

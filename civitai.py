@@ -211,7 +211,7 @@ def wynik(m: dict, sprzet: dict, zainstalowane: set) -> dict:
     return {
         "id": repo, "zrodlo": "civitai", "autor": (m.get("creator") or {}).get("username") or "?", "nazwa": m.get("name") or repo,
         "zadanie": "grafika", "biblioteka": None, "parametry": None, "rozmiar": rozmiar, "format": fmt,
-        "skwantowany": fmt == "gguf", "bez_cenzury": bool(m.get("nsfw")), "polski": False, "licencja": licencja(m),
+        "skwantowany": fmt == "gguf", "bez_odmow": bool(m.get("nsfw")), "polski": False, "licencja": licencja(m),
         "gated": False, "pobrania": statystyki.get("downloadCount") or 0, "polubienia": statystyki.get("thumbsUpCount") or 0,
         "zaktualizowano": w.get("publishedAt") or w.get("createdAt"), "utworzono": w.get("createdAt"),
         "nieobslugiwany": powod, "autor_ocena": None, "rodzina": nazwa_rodziny(rodzina) or w.get("baseModel"),

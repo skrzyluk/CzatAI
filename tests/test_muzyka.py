@@ -12,7 +12,7 @@ SA = {"id": "sa", "karta_gb": 2.0, "ram_gb": 3, "procesor": True, "rtf": {"karta
 
 
 @pytest.mark.parametrize("sprzet, ace, sa", [
-    ({"vram": int(3.4 * GB), "ram": 12 * GB}, "procesor", "karta"),   # RTX 3050 4 GB
+    ({"vram": int(3.4 * GB), "ram": 12 * GB}, "procesor", "karta"),   # karta 4 GB
     ({"vram": 16 * GB, "ram": 32 * GB}, "karta", "karta"),            # duża karta
     ({"vram": 0, "ram": 4 * GB}, None, "procesor"),                    # bez karty, mało RAM
 ])

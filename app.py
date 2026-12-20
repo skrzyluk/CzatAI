@@ -619,7 +619,7 @@ def _liczba(wartosc: str | None, nazwa: str, typ=int):
 
 @app.get("/api/hf/szukaj")
 def szukaj_hf(q: str = "", sort: Literal["pobrania", "polubienia", "data", "najnowsze"] = "pobrania",
-              max_param: str | None = "8", bez_cenzury: bool = True, wolne: bool = False,
+              max_param: str | None = "8", bez_odmow: bool = True, wolne: bool = False,
               gated: bool = False, bez_safetensors: bool = False, polski: bool = False,
               bazowe: bool = False, dopasowanie: Literal["wszystkie", "bez_za_duzych", "vram"] = "wszystkie",
               rodzina: str | None = None, min_kontekst: str | None = None, gguf: bool = True, skwantowane: bool = False,
@@ -645,7 +645,7 @@ def szukaj_hf(q: str = "", sort: Literal["pobrania", "polubienia", "data", "najn
         try:
             wynik = zadania.szukaj(
                 hf, zadanie, q, sort, tylko_wolne=wolne, pokaz_gated=gated, sprzet=sprzet(), limit=limit, token=HF_TOKEN,
-                dopasowanie_maks=dopasowanie, tylko_bez_cenzury=bez_cenzury, tylko_polski=polski,
+                dopasowanie_maks=dopasowanie, tylko_bez_odmow=bez_odmow, tylko_polski=polski,
                 pokaz_bez_safetensors=bez_safetensors, pokaz_gguf=gguf, tylko_skwantowane=skwantowane,
                 max_parametrow=_liczba(max_param, "max_param", float) or None, rodzina=rodzina or None)
         except Exception as e:  # noqa: BLE001
@@ -669,7 +669,7 @@ def szukaj_hf(q: str = "", sort: Literal["pobrania", "polubienia", "data", "najn
     try:
         ms = zrodlo == "modelscope"  # D64: to samo wyszukiwanie i filtry, inne API
         wynik = modele.szukaj(
-            modelscope.ApiModelScope() if ms else hf, q, sort, max_param or None, bez_cenzury, wolne, gated, bez_safetensors,
+            modelscope.ApiModelScope() if ms else hf, q, sort, max_param or None, bez_odmow, wolne, gated, bez_safetensors,
             sprzet=sprzet(), limit=limit, token=HF_TOKEN, tylko_polski=polski, ukryj_bazowe=not bazowe,
             dopasowanie_maks=dopasowanie, rodzina_modelu=rodzina or None, min_kontekst=min_kontekst or None,
             kontekst_modelu=modelscope.kontekst if ms else lambda repo: modele.kontekst_z_hf(repo, FOLDER_KART, HF_TOKEN),

@@ -27,7 +27,7 @@ GLOSY_PROBEK = GLOSY_CHATTERBOX
 # D103: wbudowane głosy Supertonic 3 (zasoby voice_style_* w pliku GGUF)
 GLOSY_SUPERTONIC = {**{f"M{i}": f"męski {i}" for i in range(1, 6)}, **{f"F{i}": f"kobiecy {i}" for i in range(1, 6)}}
 
-# Modele audio.cpp. Czytanie odpowiedzi (D103): pomiar 2026-11-14 na RTX 3050 4 GB / i7-13620H, zdanie 7-8 s mowy;
+# Modele audio.cpp. Czytanie odpowiedzi (D103): pomiar 2026-11-14 na karcie 4 GB / procesorze 10-rdzeniowym, zdanie 7-8 s mowy;
 # „karta”/„procesor” - gdzie liczy; rtf - czas syntezy / czas mowy po rozgrzaniu.
 MODELE_MOWY = {
     "chatterbox": {"plik": "Chatterbox-GGUF/chatterbox-q8_0.gguf", "opis": "głos z emocjami (Chatterbox)",

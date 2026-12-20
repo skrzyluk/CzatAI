@@ -130,7 +130,7 @@ def wykryj() -> dict:
 def rdzenie_wydajne() -> int:
     """Liczba rdzeni wydajnych (P) - na nich obliczenia na CPU idą najszybciej.
 
-    Procesory hybrydowe (np. i7-13620H: 6 P + 4 E) - wątki na rdzeniach E spowalniają całość, bo
+    Procesory hybrydowe (np. 6 P + 4 E) - wątki na rdzeniach E spowalniają całość, bo
     najwolniejszy wątek wyznacza tempo. Windows: klasa wydajności z GetSystemCpuSetInformation;
     gdzie indziej (albo gdy wszystkie rdzenie są jednakowe): rdzenie fizyczne.
     """

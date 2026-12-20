@@ -87,7 +87,7 @@ def wynik_zadania(m, zadanie: str, rozmiar: int | None, sprzet: dict) -> dict:
         "rozmiar": rozmiar,
         "format": format_repo(m),
         "skwantowany": skwantowany(m),
-        "bez_cenzury": modele.bez_cenzury(m.id, tagi),
+        "bez_odmow": modele.bez_odmow(m.id, tagi),
         "polski": modele.polski(m.id, tagi, karta.get("language")),
         "licencja": modele.ocena_licencji(karta.get("license")),
         "gated": bool(m.gated),
@@ -167,7 +167,7 @@ def rodziny(zadanie: str) -> list[str]:
 
 def szukaj(api, zadanie: str, fraza: str = "", sort: str = "pobrania", tylko_wolne: bool = False,
            pokaz_gated: bool = False, sprzet: dict | None = None, limit: int = 30, token=False,
-           dopasowanie_maks: str = "wszystkie", tylko_bez_cenzury: bool = False, tylko_polski: bool = False,
+           dopasowanie_maks: str = "wszystkie", tylko_bez_odmow: bool = False, tylko_polski: bool = False,
            pokaz_bez_safetensors: bool = False, pokaz_gguf: bool = True, tylko_skwantowane: bool = False,
            max_parametrow: float | None = None, rodzina: str | None = None) -> dict:
     """Jak modele.szukaj dla zadań innych niż czat - te same filtry, dopasowane do zadania (decyzja 2026-11-06).
@@ -182,7 +182,7 @@ def szukaj(api, zadanie: str, fraza: str = "", sort: str = "pobrania", tylko_wol
     if not pokaz_gated:
         opcje["gated"] = False
     # jak w czacie (D9, D20): HF łączy słowa warunkiem „wszystkie” - osobne zapytanie dla każdego słowa
-    slowa = modele.SLOWA_BEZ_CENZURY if tylko_bez_cenzury else [None]
+    slowa = modele.SLOWA_BEZ_ODMOW if tylko_bez_odmow else [None]
     zapytania = [(tag, modele._fraza(fraza, s)) for tag in ZADANIA[zadanie] for s in slowa]
     filtr = ["pl"] if tylko_polski else None
 
@@ -199,7 +199,7 @@ def szukaj(api, zadanie: str, fraza: str = "", sort: str = "pobrania", tylko_wol
     karta = lambda m: modele._karta(m.card_data)  # noqa: E731
     warunki = [
         (tylko_wolne, lambda m: modele.ocena_licencji(karta(m).get("license"))["wolna"]),
-        (tylko_bez_cenzury, lambda m: modele.bez_cenzury(m.id, list(m.tags or []))),
+        (tylko_bez_odmow, lambda m: modele.bez_odmow(m.id, list(m.tags or []))),
         (tylko_polski, lambda m: modele.polski(m.id, list(m.tags or []), karta(m).get("language"))),
         (not pokaz_bez_safetensors, lambda m: format_repo(m) is not None),
         (not pokaz_gguf, lambda m: format_repo(m) != "gguf"),
@@ -239,7 +239,7 @@ def szukaj(api, zadanie: str, fraza: str = "", sort: str = "pobrania", tylko_wol
 
 
 def polecane(zadanie: str, sprzet: dict) -> list[dict]:
-    """Modele sprawdzone pomiarem (RTX 3050 4 GB); ocena dla bieżącego profilu sprzętu - po ponownym wykryciu
+    """Modele sprawdzone pomiarem (karta 4 GB); ocena dla bieżącego profilu sprzętu - po ponownym wykryciu
     sprzętu od razu inna (D90). Muzyka: karta albo procesor z wymagań modelu."""
     lista = json.loads(PLIK_POLECANYCH.read_text(encoding="utf-8")).get(zadanie, [])
     if zadanie == "muzyka":

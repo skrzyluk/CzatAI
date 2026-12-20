@@ -59,7 +59,7 @@ W 4 dni powstało ok. 12,9 tys. linii kodu i dokumentacji: 16 modułów Pythona,
   - sortowanie „Najnowsze” i „Pokaż więcej” (D21);
   - 4 nowe filtry (D22);
   - 4 zabezpieczenia: skan HF, podszywanie się (lista sprawdzona na ok. 1300 autorach), SHA-256, analiza `.py` (D23);
-  - ModelScope odłożony, bo nie ma tam modeli bez cenzury (D24).
+  - ModelScope odłożony, bo nie ma tam modeli bez odmów (D24).
 - **Błąd zgłoszony przez użytkownika:** „Input should be a valid integer” przy pustym filtrze. Naprawiony parserem `_liczba`.
 - **Lista zamiast kafelków** (D26) i **profil sprzętu** wykrywany raz przy pierwszym starcie, bo aplikacja ma działać na różnych komputerach (D25). Do tego token HF tylko dla modeli gated (D27).
 - **Model Bielik-Minitron 7,5 B** zainstalowany przez użytkownika „ładował się”, ale nie generował. Pomiar wykazał, że 4-bit z offloadem nie działa, a bf16 z offloadem daje 0,1 tok/s. Stąd nowe zasady trybu `auto` (D28) i wniosek: na 4 GB płynnie działają modele do ok. 4 B.
@@ -98,7 +98,7 @@ W 4 dni powstało ok. 12,9 tys. linii kodu i dokumentacji: 16 modułów Pythona,
   2. wywiad: użytkownicy to „ja i inni, też nietechniczni”, zadania to długie rozmowy, dyktowanie i testowanie modeli;
   3. strona decyzji z kierunkami. Użytkownik najpierw wybrał omyłkowo („pomyliłem się w wyborze, pokaż mi je jeszcze raz”), a potem świat **„Papiery wartościowe”** (D41);
   4. trzy rundy przeglądu końcowego;
-  5. dokumenty `PRODUCT.md`, `DESIGN.md` i `.impeccable/`.
+  5. dokumenty `PRODUCT.md` i `DESIGN.md`.
 - **Dostęp modelu do internetu** (D42): przełącznik w Ustawieniach, narzędzia search/fetch/http i blokada adresów lokalnych. Zaraz potem prośba „chcę mieć władzę nad tym, jakie dane wysyła model” dała zgody, wykrywacz danych prywatnych i dziennik żądań (D43).
 - **Błąd zgłoszony przez użytkownika:** model odpowiadał surowym `{"name":"fetch",...}` zamiast treścią. Poprawki:
   - parser rozpoznaje też goły JSON;
@@ -173,7 +173,7 @@ Propozycje uporządkowane według pilności. Pozycje oznaczone „z planu” poc
 
 1. ~~**Instalacja silnika llama.cpp z lokalnego pliku zip**, bez internetu (D7, warunek Rady)~~ — zrobione 2026-11-02 (D60), także dla audio.cpp.
 2. ~~**Wybór kwantyzacji GGUF przez użytkownika**~~ — zrobione 2026-11-02 (D61): tabela kwantyzacji w oknie „Więcej”, wybór automatyczny zostaje domyślny.
-3. ~~**Liczba warstw na karcie** w statusie~~ — zrobione 2026-11-02: `-lv 4` i odczyt linii `offloaded N/M layers to GPU`; w stanie np. „25/41 warstw na karcie” (Bielik 7B Q4_K_M, RTX 3050 4 GB).
+3. ~~**Liczba warstw na karcie** w statusie~~ — zrobione 2026-11-02: `-lv 4` i odczyt linii `offloaded N/M layers to GPU`; w stanie np. „25/41 warstw na karcie” (Bielik 7B Q4_K_M, karta 4 GB).
 4. ~~**Wspólny planer pamięci** (`planer.py` z projektu Rady)~~ — zamknięte 2026-11-02 jako zbędne (D62).
 5. ~~**Rezerwa na Whispera w `--fit-target`**~~ — zrobione 2026-11-02 po pomiarze P0 część D (D63).
 
@@ -237,7 +237,7 @@ Przegląd kodu i dokumentów po zamknięciu punktów 6.2–6.5: funkcje, któryc
 **Głos i wygoda**
 
 15. ~~**Własny głos z interfejsu**~~ — zrobione 2026-11-19 (D117): Ustawienia → Głos → Własne głosy – nagranie z mikrofonu z tekstem do przeczytania albo plik audio, obowiązkowe potwierdzenie zgody, próbki w `dane/glosy`, głos do wyboru w Rodzajach rozmowy (Chatterbox, Audio8). Pierwotny opis: – rozstrzyga D-M5 z [PLAN_MULTIMEDIA.md](PLAN_MULTIMEDIA.md): nagranie 10–20 s albo wskazanie pliku WAV, z ostrzeżeniem o zgodzie. Dziś próbkę trzeba dopisać ręcznie do `GLOSY_CHATTERBOX` w `glos.py` (`glosy/README.md`). Ok. 3 h.
-15a. **Wierniejsze klonowanie głosu** – *do decyzji użytkownika* (odłożone 2026-11-19, „muszę zgłębić temat”). Powód: Chatterbox używa tylko pierwszych 10 s próbki (barwa; 6 s – sposób mówienia: `DEC_COND_LEN`/`ENC_COND_LEN` w `chatterbox/tts.py`), więc dłuższa próbka w D117 nic nie daje. Rady o 1–3 min nagrania dotyczą usług w chmurze (ElevenLabs) albo trenowania modelu. Warunek użytkownika: nagranie najwyżej ok. 10 min. Możliwości: (a) RVC – trenowany model barwy nakładany na mowę Chatterboxa/Supertonica, ok. 10 min nagrań, trening szacunkowo ok. 1 h na RTX 3050 4 GB (do sprawdzenia), dodatkowe opóźnienie czytania; (b) bez treningu – z dłuższego nagrania aplikacja wybiera najczystszy i najbardziej podobny fragment 10 s, osobno spokojny i emocjonalny; (c) dostrojenie Chatterboxa albo własny głos Piper – raczej ponad 10 min nagrań i niepewne na 4 GB. Propozycja: najpierw rozpoznanie (1–2 h: RVC na tej karcie, czas treningu, pamięć, opóźnienie, próba na wbudowanej próbce), potem plan. Osobno do decyzji: obcinanie ciszy na początku i końcu próbki przy zapisie (ok. 15 min) – cisza przed pierwszym słowem zjada część 10 s.
+15a. **Wierniejsze klonowanie głosu** – *do decyzji użytkownika* (odłożone 2026-11-19, „muszę zgłębić temat”). Powód: Chatterbox używa tylko pierwszych 10 s próbki (barwa; 6 s – sposób mówienia: `DEC_COND_LEN`/`ENC_COND_LEN` w `chatterbox/tts.py`), więc dłuższa próbka w D117 nic nie daje. Rady o 1–3 min nagrania dotyczą usług w chmurze (ElevenLabs) albo trenowania modelu. Warunek użytkownika: nagranie najwyżej ok. 10 min. Możliwości: (a) RVC – trenowany model barwy nakładany na mowę Chatterboxa/Supertonica, ok. 10 min nagrań, trening szacunkowo ok. 1 h na karcie 4 GB (do sprawdzenia), dodatkowe opóźnienie czytania; (b) bez treningu – z dłuższego nagrania aplikacja wybiera najczystszy i najbardziej podobny fragment 10 s, osobno spokojny i emocjonalny; (c) dostrojenie Chatterboxa albo własny głos Piper – raczej ponad 10 min nagrań i niepewne na 4 GB. Propozycja: najpierw rozpoznanie (1–2 h: RVC na tej karcie, czas treningu, pamięć, opóźnienie, próba na wbudowanej próbce), potem plan. Osobno do decyzji: obcinanie ciszy na początku i końcu próbki przy zapisie (ok. 15 min) – cisza przed pierwszym słowem zjada część 10 s.
 16. ~~**Dyktowanie do dowolnej aplikacji.**~~ — wycofane 2026-11-19 (D118): użytkownik po wdrożeniu zdecydował skupić się na samej aplikacji CzatAI, a nie na innych programach; kod usunięty. Wdrożenie było takie: zamiast globalnego skrótu (użytkownik obsługuje aplikację myszą) pływający przycisk mikrofonu włączany w Ustawienia → Głos; klik – nagrywanie, klik – Parakeet rozpoznaje, tekst trafia do aktywnego okna jak z klawiatury. Tylko Windows.
 17. ~~**Statystyki i diagnostyka.**~~ — częściowo 2026-11-19 (D119): zrobiona szybkość (tok/s) na model – kolumna „Szybkość” w Zainstalowanych, liczona z zapisanych odpowiedzi; pominięte decyzją użytkownika: czas ładowania i zajętość karty w czasie. Odłożone: przycisk „Zbierz raport błędu” – *wrócić przy wersji instalacyjnej do testów na innym komputerze*; obecny instalator czeka skopiowany w `CzatAI-instalator`. Pierwotny opis: Szybkość (tok/s) na model, czas ładowania, zajętość karty w czasie oraz przycisk „Zbierz raport błędu” dla osób nietechnicznych. Wszystko lokalnie, bez telemetrii. Ok. 4 h.
 
@@ -365,8 +365,7 @@ Szczegóły każdej zmiany są w [rejestrze decyzji](ANALIZA.md#dodatek-a-rejest
 Przed ponownym udostępnieniem repozytorium publicznie (D122):
 - **historia git** zaczęta od nowa jednym commitem z adresem `users.noreply.github.com`, bo wszystkie wcześniejsze commity miały prywatny e-mail autora; hashe wymienione wyżej (np. `f3925eb`) odnoszą się do dawnej historii;
 - **`.claude/`** (sesja Rady, PRD) poza repozytorium – pliki zostały lokalnie, odwołania do nich w dokumentacji dotyczą kopii lokalnej;
-- **opis sprzętu** ograniczony do danych potrzebnych przy pomiarach (procesor, karta, RAM);
-- **filtr „bez cenzury”** przemianowany w interfejsie na **„bez odmów”**; nazwy w kodzie i API bez zmian.
+- **opis sprzętu** ograniczony do danych potrzebnych przy pomiarach (procesor, karta, RAM).
 
 ### 7.6. Wspólny proces silników i arbiter karty (2026-12-19)
 
@@ -388,7 +387,7 @@ Plany i wyniki etapów w brzmieniu z dawnego `PLAN.md` (sekcje 2–6b), pisane n
 ### 2. Etap 0 - środowisko (ok. pół dnia)
 
 1. `uv venv --python 3.12 .venv`
-2. Instalacja PyTorch z CUDA z indeksu pytorch.org (najnowsze koła CUDA 12.x/13.x obsługiwane przez sterownik 610.88). Sprawdzenie: `torch.cuda.is_available()`, nazwa GPU.
+2. Instalacja PyTorch z CUDA z indeksu pytorch.org (najnowsze koła CUDA 12.x/13.x obsługiwane przez zainstalowany sterownik). Sprawdzenie: `torch.cuda.is_available()`, nazwa GPU.
 3. Instalacja reszty: `transformers accelerate bitsandbytes huggingface_hub fastapi uvicorn psutil pytest`.
 4. Test bitsandbytes na Windows: załadowanie małego modelu w 4-bit.
 5. `requirements.txt` z przypiętymi wersjami, które zadziałały; instrukcja instalacji w `README.md`.
@@ -458,8 +457,8 @@ Plany i wyniki etapów w brzmieniu z dawnego `PLAN.md` (sekcje 2–6b), pisane n
     - 🟡 wynik ≤ VRAM + dostępny RAM (minus zapas na system)
     - 🔴 więcej
     - progi w jednym miejscu w kodzie, do kalibracji na prawdziwych modelach
-  - flagi: gated, brak safetensors (P2), wymaga `trust_remote_code` (⚠, np. `auto_map` w `config.json` lub tag `custom_code`), licencja wolna / z ograniczeniami (D8), bez cenzury 🔓 (D9)
-  - filtry: tylko bez cenzury (D9), tylko wolne licencje (D8), pokaż gated (domyślnie wyłączony, D10). Dla filtra „bez cenzury” wysyłamy dodatkowe zapytania z frazami `uncensored`/`abliterated` i łączymy wyniki, bo HF nie ma takiego tagu.
+  - flagi: gated, brak safetensors (P2), wymaga `trust_remote_code` (⚠, np. `auto_map` w `config.json` lub tag `custom_code`), licencja wolna / z ograniczeniami (D8), bez odmów 🔓 (D9)
+  - filtry: tylko bez odmów (D9), tylko wolne licencje (D8), pokaż gated (domyślnie wyłączony, D10). Dla filtra „bez odmów” wysyłamy dodatkowe zapytania z frazami `uncensored`/`abliterated` i łączymy wyniki, bo HF nie ma takiego tagu.
   - `pobierz(repo_id)`: osobny proces (P3), `snapshot_download(cache_dir=folder_modeli, allow_patterns=P1, token=...)`, postęp przez własną klasę `tqdm_class` → kolejka → SSE `/api/modele/postep` (procent, MB/s, pozostały czas). Jedno pobieranie naraz.
   - `lista()`: `scan_cache_dir(folder_modeli)` + liczba parametrów z `config.json`/safetensors + data pobrania; łączne zajęte i wolne miejsce na dysku (`psutil.disk_usage`)
   - `usun(repo_id)` (Odinstaluj, D11): `delete_revisions(...).execute()` + usunięcie zapisanych metadanych; nie wolno usunąć załadowanego modelu
@@ -528,7 +527,7 @@ Plany i wyniki etapów w brzmieniu z dawnego `PLAN.md` (sekcje 2–6b), pisane n
 
 D29–D33 (zakres, rozpoznawanie mowy, urządzenie, głos, zachowanie przy zajętej karcie) – zob. [rejestr decyzji](ANALIZA.md#dodatek-a-rejestr-decyzji).
 
-#### Wynik kroku 0 (pomiar 2026-10-20, RTX 3050 4 GB, i7-13620H)
+#### Wynik kroku 0 (pomiar 2026-10-20, karta 4 GB, procesor 10-rdzeniowy)
 
 - Biblioteki: faster-whisper 1.2.1, ctranslate2 4.8.3, piper-tts 1.8.0, onnxruntime 1.31.0. **PyAV przypięty do 18.1.0** - w 19.x usunięto parametr używany przez faster-whisper (`metadata_errors`).
 - Whisper na karcie wymaga bibliotek **CUDA 12** (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`, ok. 1,3 GB) - CTranslate2 nie korzysta z CUDA 13 dołączonego do PyTorch; foldery z DLL dodawane do ścieżki przed importem.
@@ -580,7 +579,7 @@ Sesja `/council` (Architekt, Tuner, Sceptyk, Zwiadowca): `.claude/council/sessio
   - przycinanie rozmowy z wyszukiwaniem binarnym, dające identyczne wyniki jak dotąd (sprawdzone na 20 000 losowych rozmów);
   - limit 5000 wiadomości w żądaniu;
   - ostrzeżenie o przelewie (D38);
-  - Whisper liczy na rdzeniach P (`sprzet.rdzenie_wydajne`, i7-13620H: 6 z 10).
+  - Whisper liczy na rdzeniach P (`sprzet.rdzenie_wydajne`, na komputerze testowym 6 z 10).
   - **Pominięte świadomie:** jawne `attn_implementation="sdpa"` (zysk ≈ 0, ryzyko dla modeli z własnym kodem).
 - **Pomiar P0** (`narzedzia/pomiar.py`, wynik `dane/pomiary/pomiar-20261021-0037.json`; Bielik-Minitron 7,5 B, auto → 4-bit):
 

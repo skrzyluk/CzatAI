@@ -737,10 +737,10 @@ const czekajNa = async (warunek, ms = 10000) => { for (const koniec = Date.now()
   await wybierzZadanie("grafika");
   const ukryty = (id) => $(id).closest("label").hidden;
   await czekajNa(() => [...$("f-rodzina").options].some((o) => o.value === "FLUX.1"), 3000);
-  wynik(["f-bez-cenzury", "f-polski", "f-ukryj-bazowe", "f-gguf", "f-skwantowane", "rozmiar", "f-rodzina", "f-kontekst", "f-wolne", "f-dopasowanie"]
+  wynik(["f-bez-odmow", "f-polski", "f-ukryj-bazowe", "f-gguf", "f-skwantowane", "rozmiar", "f-rodzina", "f-kontekst", "f-wolne", "f-dopasowanie"]
     .every((id) => !ukryty(id)) && $("f-kontekst").disabled && $("f-ukryj-bazowe").disabled && !$("f-rodzina").disabled,
     "zadanie Grafika: te same filtry co w czacie; kontekst i „ukryj bazowe” wyszarzone, rodziny grafiki");
-  wynik(zapytaniaHf.at(-1).has("bez_cenzury") && zapytaniaHf.at(-1).has("max_param") && zapytaniaHf.at(-1).get("zadanie") === "grafika",
+  wynik(zapytaniaHf.at(-1).has("bez_odmow") && zapytaniaHf.at(-1).has("max_param") && zapytaniaHf.at(-1).get("zadanie") === "grafika",
     "Grafika: filtry czatu idą w zapytaniu");
   $("rozmiar").value = ""; $("form-szukaj").dispatchEvent(new w.Event("submit", { cancelable: true }));
   await czekajNa(() => zapytaniaHf.at(-1)?.get("max_param") === "" && !$("wyniki").hasAttribute("aria-busy"));
@@ -765,12 +765,12 @@ const czekajNa = async (warunek, ms = 10000) => { for (const koniec = Date.now()
   wynik(wierszCiv?.querySelector("img.miniatura-modelu")?.getAttribute("src") === "https://image.civitai.com/x/width=112/"
     && wierszCiv.querySelector('a[href="https://civitai.com/models/7"]') && wierszCiv.textContent.includes("Civitai")
     && [...wierszCiv.querySelectorAll("button")].some((b) => b.textContent.includes("Zainstaluj")), "Civitai: wiersz z miniaturą, plakietką, „Strona” i Zainstaluj");
-  wynik($("f-bez-cenzury").disabled && $("f-polski").disabled && $("rozmiar").disabled && !$("f-wolne").disabled && !$("f-rodzina").disabled
+  wynik($("f-bez-odmow").disabled && $("f-polski").disabled && $("rozmiar").disabled && !$("f-wolne").disabled && !$("f-rodzina").disabled
     && !$("opis-civitai").hidden && $("rozmiar").closest("label").title === "Nie dotyczy Civitai", "Civitai: filtry bez znaczenia wyszarzone, opis źródła");
   await wybierzZadanie("mowa");
-  wynik(civ.disabled && zapytaniaHf.at(-1).get("zrodlo") === "hf" && !$("f-bez-cenzury").disabled && $("opis-civitai").hidden,
+  wynik(civ.disabled && zapytaniaHf.at(-1).get("zrodlo") === "hf" && !$("f-bez-odmow").disabled && $("opis-civitai").hidden,
     "Civitai: inne zadanie wraca do Hugging Face i odblokowuje filtry");
-  wynik($("f-rodzina").disabled && !$("f-bez-cenzury").disabled, "Mowa: bez podziału na rodziny - filtr wyszarzony");
+  wynik($("f-rodzina").disabled && !$("f-bez-odmow").disabled, "Mowa: bez podziału na rodziny - filtr wyszarzony");
   wynik(!$("polecane").hidden && $("polecane-lista").textContent.includes("Chatterbox Q8")
     && [...$("polecane-lista").querySelectorAll("button")].some((b) => b.textContent.includes("Ustawienia → Głos")), "Mowa: polecane nad wynikami z przejściem do ustawień");
   await wybierzZadanie("czat");

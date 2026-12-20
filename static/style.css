@@ -614,7 +614,7 @@ th[aria-sort=ascending] .sort-naglowek::after { content: " ↑"; opacity: 1; }
 .p-ok { background: var(--p-ok-tlo); color: var(--p-ok-tekst); }
 .p-uwaga { background: var(--p-uwaga-tlo); color: var(--p-uwaga-tekst); }
 .p-zle { background: var(--p-zle-tlo); color: var(--p-zle-tekst); }
-.p-bez-cenzury, .p-wolna { background: var(--powierzchnia-2); color: var(--tekst-2); }
+.p-bez-odmow, .p-wolna { background: var(--powierzchnia-2); color: var(--tekst-2); }
 .p-ograniczona { background: transparent; color: var(--p-ogr-tekst); box-shadow: inset 0 0 0 1px var(--p-ogr-krawedz); }
 .p-neutralna { background: var(--powierzchnia-2); color: var(--p-neutralna-tekst); }
 

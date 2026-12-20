@@ -54,7 +54,7 @@ class Program:
 
 LLAMA = Program(llama_manifest, "llama", "llama-server.exe", "Silnik GGUF", "llama.cpp", "Ustawieniach → Silnik GGUF")
 MOWA = Program(audio_manifest, "audiocpp", "audiocpp_server.exe", "Silnik mowy", "audio.cpp", "Ustawieniach → Głos")
-# D86: CUDA 12 - na RTX 3050 z modelem w pamięci 1,2-3x szybciej niż Vulkan; Vulkan dla innych kart w sekcji 6.6
+# D86: CUDA 12 - na karcie 4 GB z modelem w pamięci 1,2-3x szybciej niż Vulkan; Vulkan dla innych kart w sekcji 6.6
 GRAFIKA = Program(sdcpp_manifest, "sdcpp", "sd-server.exe", "Silnik grafiki", "stable-diffusion.cpp",
                   "Studio (instaluje się razem z pierwszym modelem graficznym)", "win-cuda12-x64")
 

@@ -1,6 +1,6 @@
 # CzatAI – dokumentacja techniczna
 
-Stan na: 2026-10-22 (commit `41a6722`) · Pozostałe dokumenty: [analiza](ANALIZA.md) · [historia i rozwój](HISTORIA_I_ROZWOJ.md) · kontekst produktu [PRODUCT.md](../PRODUCT.md) · system wyglądu [DESIGN.md](../DESIGN.md)
+Stan na: 2026-10-22 (commit `41a6722`) · Pozostałe dokumenty: [analiza](ANALIZA.md) · [historia i rozwój](HISTORIA_I_ROZWOJ.md)
 
 Ten dokument opisuje, jak aplikacja jest zbudowana i jak z nią pracować: architekturę, moduły, przepływy, API, dane, zabezpieczenia, testy i rozwiązywanie problemów. Numery decyzji (D1–D43, P1–P8) prowadzą do rejestru w [ANALIZA.md](ANALIZA.md#dodatek-a-rejestr-decyzji).
 
@@ -126,7 +126,7 @@ Zasady architektury:
 | `fonts/`, `lib/` | – | Spectral i Libre Franklin (SIL OFL 1.1), biblioteki JS. Wszystko lokalnie, bez CDN |
 | `ikona.svg`, `ikona.ico` | – | Ikona aplikacji „Rozeta AI” (karta przeglądarki, skrót do `start.bat`) |
 
-Każde `fetch` wysyła nagłówek `X-CzatAI: 1` (stała `NAGLOWEK_CZATAI`), także surowe żądania z dźwiękiem w `glos.js`. Szczegóły wyglądu (kolory, typografia, komponenty, zasady) opisuje [DESIGN.md](../DESIGN.md), a jego maszynowa wersja jest w `.impeccable/design.json`.
+Każde `fetch` wysyła nagłówek `X-CzatAI: 1` (stała `NAGLOWEK_CZATAI`), także surowe żądania z dźwiękiem w `glos.js`.
 
 ## 5. Kluczowe przepływy
 

@@ -330,7 +330,7 @@
         <button class="btn btn-p" type="submit">Szukaj</button>
       </form>
       <div class="filtry">
-        <label class="przelacznik" data-podpowiedz="Tylko modele z usuniętymi odmowami - w nazwie lub tagach mają słowa abliterated, uncensored, heretic albo unfiltered. To heurystyka: Hugging Face nie ma oficjalnego oznaczenia takich modeli."><input type="checkbox" id="f-bez-cenzury" checked>
+        <label class="przelacznik" data-podpowiedz="Tylko modele z usuniętymi odmowami - w nazwie lub tagach mają słowa abliterated, uncensored, heretic albo unfiltered. To heurystyka: Hugging Face nie ma oficjalnego oznaczenia takich modeli."><input type="checkbox" id="f-bez-odmow" checked>
           <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>Tylko bez odmów</label>
         <label class="przelacznik" data-podpowiedz="Tylko modele deklarujące język polski oraz rodziny Bielik i PLLuM. Uwaga: wiele modeli wielojęzycznych (np. Qwen, Gemma) też pisze po polsku, choć tego nie deklaruje - ten filtr je ukryje."><input type="checkbox" id="f-polski">Tylko z polskim</label>
         <label class="przelacznik" data-podpowiedz="Tylko licencje bez ograniczeń użycia (Apache 2.0, MIT, BSD, GPL i podobne). Ukrywa m.in. modele Llama i Gemma oraz ich pochodne, których licencje ograniczają zastosowania."><input type="checkbox" id="f-wolne">Tylko wolne licencje</label>
@@ -352,7 +352,7 @@
       </div>
       <section id="polecane" class="polecane" aria-labelledby="polecane-tytul" hidden>
         <h2 id="polecane-tytul" class="podtytul-ustawien">Polecane dla tego komputera</h2>
-        <p class="przypis">Czasy zmierzone na RTX 3050 4 GB. Ocena (karta, procesor, za duży) liczona dla profilu tego komputera – po „Sprawdź ponownie” od razu nowa.</p>
+        <p class="przypis">Czasy zmierzone na karcie 4 GB. Ocena (karta, procesor, za duży) liczona dla profilu tego komputera – po „Sprawdź ponownie” od razu nowa.</p>
         <ul id="polecane-lista" class="polecane-lista"></ul>
       </section>
       <div id="wyniki" class="lista-wynikow" aria-live="polite"></div>

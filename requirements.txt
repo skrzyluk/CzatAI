@@ -1,5 +1,5 @@
 # CzatAI - zależności (Python 3.12, Windows 11, NVIDIA CUDA)
-# Wersje sprawdzone 2026-10-19 na RTX 3050 Laptop 4 GB, sterownik 610.88.
+# Wersje sprawdzone 2026-10-19 na karcie NVIDIA 4 GB.
 # PyTorch z CUDA pochodzi z indeksu pytorch.org - instrukcja w README.md.
 
 --extra-index-url https://download.pytorch.org/whl/cu130

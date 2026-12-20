@@ -72,7 +72,7 @@ def test_lista_z_metadanymi(tmp_path):
         "zainstalowano": "2026-10-20T10:00:00", "zgoda_na_kod": False})
     m = modele.lista_lokalnych(tmp_path / "m", tmp_path / "meta")[0]
     assert m["licencja"] == {"id": "llama3.2", "nazwa": "Llama 3.2", "wolna": False}
-    assert m["bez_cenzury"] and m["parametry"] == 1234 and m["zainstalowano"] == "2026-10-20T10:00:00"
+    assert m["bez_odmow"] and m["parametry"] == 1234 and m["zainstalowano"] == "2026-10-20T10:00:00"
 
 
 def test_licencja_z_readme_bez_metadanych(tmp_path):
@@ -103,11 +103,11 @@ def test_ocena_licencji():
     assert modele.ocena_licencji(["mit"])["wolna"] is True
 
 
-def test_bez_cenzury():
-    assert modele.bez_cenzury("huihui-ai/Qwen3-4B-abliterated", [])
-    assert modele.bez_cenzury("autor/model", ["uncensored"])
-    assert modele.bez_cenzury("autor/Qwen3-4B-Heretic", None)
-    assert not modele.bez_cenzury("Qwen/Qwen2.5-0.5B-Instruct", ["text-generation"])
+def test_bez_odmow():
+    assert modele.bez_odmow("huihui-ai/Qwen3-4B-abliterated", [])
+    assert modele.bez_odmow("autor/model", ["uncensored"])
+    assert modele.bez_odmow("autor/Qwen3-4B-Heretic", None)
+    assert not modele.bez_odmow("Qwen/Qwen2.5-0.5B-Instruct", ["text-generation"])
 
 
 def test_polski():
@@ -175,7 +175,7 @@ class AtrapaHf:
         return wynik[:limit] if limit else wynik
 
 
-def test_szukaj_bez_cenzury_laczy_zapytania_i_filtruje():
+def test_szukaj_bez_odmow_laczy_zapytania_i_filtruje():
     api = AtrapaHf([
         model_hf("a/Qwen-1B-abliterated", {"BF16": 1_000_000_000}, pobrania=50),
         model_hf("b/Llama-3B-uncensored", {"BF16": 3_000_000_000}, licencja="llama3.2", pobrania=90),
@@ -186,7 +186,7 @@ def test_szukaj_bez_cenzury_laczy_zapytania_i_filtruje():
     wyniki = modele.szukaj(api, "", sprzet=SPRZET)["wyniki"]
     # D39: GGUF obsługiwany (llama.cpp) - osobne zapytania z filtrem „gguf”
     assert [w["id"] for w in wyniki] == ["d/Qwen-abliterated-GGUF", "b/Llama-3B-uncensored", "a/Qwen-1B-abliterated"]
-    assert len(api.zapytania) == 2 * len(modele.SLOWA_BEZ_CENZURY)
+    assert len(api.zapytania) == 2 * len(modele.SLOWA_BEZ_ODMOW)
     assert {tuple(o["filter"]) for _, o in api.zapytania} == {("safetensors",), ("gguf",)}
     bez_gguf = modele.szukaj(api, "", sprzet=SPRZET, pokaz_gguf=False)["wyniki"]
     assert [w["id"] for w in bez_gguf] == ["b/Llama-3B-uncensored", "a/Qwen-1B-abliterated"]  # wg pobrań
@@ -229,16 +229,16 @@ def test_szukaj_tylko_polski():
     assert ("bielik heretic", ("safetensors",)) in zapytania       # i o polskie rodziny
 
 
-def test_szukaj_polski_bez_filtra_cenzury():
+def test_szukaj_polski_bez_filtra_odmow():
     api = AtrapaHf([model_hf("a/Bielik-4.5B-Instruct", {"BF16": 4_000_000_000}),
                     model_hf("c/Qwen-1B", {"BF16": 1_000_000_000})])
-    wyniki = modele.szukaj(api, "", tylko_bez_cenzury=False, tylko_polski=True, sprzet=SPRZET)["wyniki"]
+    wyniki = modele.szukaj(api, "", tylko_bez_odmow=False, tylko_polski=True, sprzet=SPRZET)["wyniki"]
     assert [w["id"] for w in wyniki] == ["a/Bielik-4.5B-Instruct"]
 
 
-def test_szukaj_bez_filtra_cenzury_i_z_gguf():
+def test_szukaj_bez_filtra_odmow_i_z_gguf():
     api = AtrapaHf([model_hf("c/Qwen-1B-Instruct", {"BF16": 10**9}), model_hf("d/Qwen-GGUF", None, tagi=["gguf"])])
-    wyniki = modele.szukaj(api, "qwen", tylko_bez_cenzury=False, pokaz_bez_safetensors=True, pokaz_gated=True)["wyniki"]
+    wyniki = modele.szukaj(api, "qwen", tylko_bez_odmow=False, pokaz_bez_safetensors=True, pokaz_gated=True)["wyniki"]
     assert {w["id"]: w["safetensors"] for w in wyniki} == {"c/Qwen-1B-Instruct": True, "d/Qwen-GGUF": True}  # D39
     assert {w["id"]: w["format"] for w in wyniki} == {"c/Qwen-1B-Instruct": "safetensors", "d/Qwen-GGUF": "gguf"}
     assert "gated" not in api.zapytania[0][1] and api.zapytania[0][1]["filter"] is None
@@ -333,7 +333,7 @@ def test_szukaj_ukrywa_puste_modele_testowe():
         model_hf("HuggingFaceTB/SmolLM2-135M-Instruct", {"BF16": 135_000_000}, pobrania=50),
         model_hf("x/Qwen-GGUF", None, tagi=["gguf"]),  # parametry nieznane - zostaje
     ])
-    wyniki = modele.szukaj(api, "", tylko_bez_cenzury=False)["wyniki"]
+    wyniki = modele.szukaj(api, "", tylko_bez_odmow=False)["wyniki"]
     assert [w["id"] for w in wyniki] == ["x/Qwen-GGUF", "HuggingFaceTB/SmolLM2-135M-Instruct"]
 
 
@@ -347,9 +347,9 @@ def test_szukaj_bazowy_rozpoznany_po_rodzenstwie_instruct():
         model_hf("a/Foo-GGUF", None, tagi=["gguf"]),
         model_hf("a/Foo-it-GGUF", None, tagi=["gguf"]),
     ])
-    ids = {w["id"] for w in modele.szukaj(api, "", tylko_bez_cenzury=False)["wyniki"]}
+    ids = {w["id"] for w in modele.szukaj(api, "", tylko_bez_odmow=False)["wyniki"]}
     assert ids == {"Qwen/Qwen2.5-0.5B-Instruct", "Qwen/Qwen3-4B", "Qwen/Qwen3-4B-Instruct-2507", "a/Foo-it-GGUF"}
-    z_bazowymi = modele.szukaj(api, "", tylko_bez_cenzury=False, ukryj_bazowe=False)["wyniki"]
+    z_bazowymi = modele.szukaj(api, "", tylko_bez_odmow=False, ukryj_bazowe=False)["wyniki"]
     assert {w["id"]: w["czatowy"] for w in z_bazowymi}["Qwen/Qwen2.5-0.5B"] is False  # plakietka „bazowy”
 
 

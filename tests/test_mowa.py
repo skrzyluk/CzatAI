@@ -113,8 +113,8 @@ def test_manifest_mowy_wskazuje_serwer_i_chatterboxa():
 # --- serwer mowy (D55) ---
 
 def test_karta_z_listy_pomija_zintegrowana():
-    wynik = ('Vulkan:0 "Intel(R) UHD Graphics" [IGPU]\nVulkan:1 "NVIDIA GeForce RTX 3050 Laptop GPU" [GPU]\n'
-             'CPU:0 "13th Gen Intel(R) Core(TM) i7-13620H" [CPU]\n')
+    wynik = ('Vulkan:0 "Intel(R) UHD Graphics" [IGPU]\nVulkan:1 "NVIDIA GeForce GPU" [GPU]\n'
+             'CPU:0 "Intel(R) Core(TM) CPU" [CPU]\n')
     assert mowa.karta_z_listy(wynik) == 1
     assert mowa.karta_z_listy('Vulkan:0 "Intel" [IGPU]\nCPU:0 "x" [CPU]') is None
 

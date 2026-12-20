@@ -1,7 +1,7 @@
 """Wyszukiwanie w plikach folderu roboczego po znaczeniu (plan 6.5a.10, D109).
 
 Model bge-m3 (GGUF Q8, ggml-org, MIT) w osobnym procesie llama-server z `--embeddings`, na procesorze - karta zostaje
-dla modelu czatu. Pomiar 2026-11-17 (i7-13620H, 8 wątków, 345 fragmentów z 340 zakłócającymi): 18 fragmentów na
+dla modelu czatu. Pomiar 2026-11-17 (procesor 10-rdzeniowy, 8 wątków, 345 fragmentów z 340 zakłócającymi): 18 fragmentów na
 sekundę; parafrazy trafione na 1. miejscu 19/19 (po słowach 11/19), dokładne nazwy i numery 6/6. Qwen3-Embedding-0.6B:
 15/19 i 5/6; karta Intel kilka razy wolniejsza od procesora.
 

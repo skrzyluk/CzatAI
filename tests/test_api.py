@@ -314,7 +314,7 @@ def test_szukaj_jak_z_przegladarki(atrapa, klient, foldery, monkeypatch):
         wywolania.append((a, k))
         return {"wyniki": [], "wiecej": False}
     monkeypatch.setattr(aplikacja.modele, "szukaj", szukaj)
-    adres = ("/api/hf/szukaj?q=&sort=najnowsze&max_param=&bez_cenzury=true&polski=false&wolne=false&gated=false"
+    adres = ("/api/hf/szukaj?q=&sort=najnowsze&max_param=&bez_odmow=true&polski=false&wolne=false&gated=false"
              "&bez_safetensors=false&bazowe=false&dopasowanie=wszystkie&rodzina=&min_kontekst=&limit=30")
     odp = klient.get(adres)
     assert odp.status_code == 200, odp.text
@@ -335,12 +335,12 @@ def test_szukaj_wedlug_zadania(atrapa, klient, monkeypatch):
     """M0: inne zadania niż czat idą do zadania.szukaj - z filtrami czatu dopasowanymi do zadania (2026-11-06)."""
     wywolania = []
     monkeypatch.setattr(aplikacja.zadania, "szukaj", lambda *a, **k: wywolania.append((a, k)) or {"wyniki": [], "wiecej": False, "polecane": []})
-    adres = ("/api/hf/szukaj?zadanie=grafika&q=flux&wolne=true&dopasowanie=vram&bez_cenzury=true&polski=true&gguf=false"
+    adres = ("/api/hf/szukaj?zadanie=grafika&q=flux&wolne=true&dopasowanie=vram&bez_odmow=true&polski=true&gguf=false"
              "&skwantowane=true&bez_safetensors=true&max_param=8&rodzina=FLUX.1&min_kontekst=32768&bazowe=true")
     assert klient.get(adres).status_code == 200
     a, k = wywolania[0]
     assert a[1:4] == ("grafika", "flux", "pobrania") and k["tylko_wolne"] and k["dopasowanie_maks"] == "vram"
-    assert k["tylko_bez_cenzury"] and k["tylko_polski"] and not k["pokaz_gguf"] and k["tylko_skwantowane"]
+    assert k["tylko_bez_odmow"] and k["tylko_polski"] and not k["pokaz_gguf"] and k["tylko_skwantowane"]
     assert k["pokaz_bez_safetensors"] and k["max_parametrow"] == 8.0 and k["rodzina"] == "FLUX.1"
     assert klient.get("/api/hf/szukaj?zadanie=grafika&rodzina=Qwen").status_code == 422  # rodziny czatu nie pasują
     assert "FLUX.1" in klient.get("/api/hf/rodziny?zadanie=grafika").json() and klient.get("/api/hf/rodziny?zadanie=mowa").json() == []

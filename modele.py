@@ -51,8 +51,8 @@ POWODY_KWANTYZACJI = {
     "nvfp4": "kwantyzacja NVFP4 (wymaga karty RTX 50xx)",
 }
 
-# D9: heurystyka „bez cenzury” - słowa w nazwie lub tagach
-SLOWA_BEZ_CENZURY = ["abliterated", "uncensored", "heretic", "unfiltered"]
+# D9: heurystyka „bez odmów” - słowa w nazwie lub tagach
+SLOWA_BEZ_ODMOW = ["abliterated", "uncensored", "heretic", "unfiltered"]
 
 # D20: rodziny modeli tworzonych dla języka polskiego
 RODZINY_POLSKIE = ["bielik", "pllum"]
@@ -358,9 +358,9 @@ def ocena_licencji(licencja) -> dict:
     return {"id": lic, "nazwa": NAZWY_LICENCJI.get(lic, lic), "wolna": lic in WOLNE_LICENCJE}
 
 
-def bez_cenzury(repo_id: str, tagi: list[str] | None) -> bool:
+def bez_odmow(repo_id: str, tagi: list[str] | None) -> bool:
     tekst = (repo_id + " " + " ".join(tagi or [])).lower()
-    return any(slowo in tekst for slowo in SLOWA_BEZ_CENZURY)
+    return any(slowo in tekst for slowo in SLOWA_BEZ_ODMOW)
 
 
 def polski(repo_id: str, tagi: list[str] | None, jezyki=None) -> bool:
@@ -524,7 +524,7 @@ def wynik_wyszukiwania(m, sprzet: dict) -> dict:
         "polubienia": m.likes or 0,
         "zaktualizowano": _data(m.last_modified),
         "utworzono": _data(getattr(m, "created_at", None)),
-        "bez_cenzury": bez_cenzury(m.id, tagi),
+        "bez_odmow": bez_odmow(m.id, tagi),
         "polski": polski(m.id, tagi, karta.get("language")),
         "safetensors": powod is None,
         "format": "gguf" if gguf or "gguf" in tagi else "safetensors",
@@ -591,7 +591,7 @@ def _bez_rozmiarow_warstw(m) -> bool:
 
 
 def szukaj(api, fraza: str = "", sort: str = "pobrania", max_parametrow: float | None = 8,
-           tylko_bez_cenzury: bool = True, tylko_wolne: bool = False, pokaz_gated: bool = False,
+           tylko_bez_odmow: bool = True, tylko_wolne: bool = False, pokaz_gated: bool = False,
            pokaz_bez_safetensors: bool = False, sprzet: dict | None = None, limit: int = 30,
            token=False, tylko_polski: bool = False, ukryj_bazowe: bool = True,
            dopasowanie_maks: str = "wszystkie", rodzina_modelu: str | None = None,
@@ -620,8 +620,8 @@ def szukaj(api, fraza: str = "", sort: str = "pobrania", max_parametrow: float |
     slowo_rodziny = rodzina_modelu.lower() if rodzina_modelu else None
 
     # D9: HF łączy słowa zapytania warunkiem „wszystkie”, więc dla filtra
-    # „bez cenzury” robimy osobne zapytanie dla każdego słowa i łączymy wyniki.
-    slowa = SLOWA_BEZ_CENZURY if tylko_bez_cenzury else [None]
+    # „bez odmów” robimy osobne zapytanie dla każdego słowa i łączymy wyniki.
+    slowa = SLOWA_BEZ_ODMOW if tylko_bez_odmow else [None]
     bazowe = [_fraza(fraza, slowo_rodziny, s) for s in slowa]
     filtry = [filtr] + ([["gguf"]] if pokaz_gguf and filtr else [])  # D39: także modele GGUF (osobne zapytania)
     zapytania = [(q, f) for f in filtry for q in bazowe]
@@ -667,7 +667,7 @@ def szukaj(api, fraza: str = "", sort: str = "pobrania", max_parametrow: float |
         if w["czatowy"] and any(_z_koncowka(w["id"].lower(), k) in nazwy for k in KONCOWKI_CZATU):
             w["czatowy"] = False
     warunki = [
-        (tylko_bez_cenzury, lambda w: w["bez_cenzury"]),
+        (tylko_bez_odmow, lambda w: w["bez_odmow"]),
         (tylko_wolne, lambda w: w["licencja"]["wolna"]),
         (tylko_polski, lambda w: w["polski"]),
         (not pokaz_bez_safetensors, lambda w: w["safetensors"]),
@@ -789,7 +789,7 @@ def _szczegoly(repo_id, config, typy, pliki, readme, tagi, karta, meta, sprzet, 
             "jezyki": karta.get("language") or [],
             "tagi": [t for t in tagi if ":" not in t][:30],
         },
-        "bez_cenzury": bez_cenzury(repo_id, tagi),
+        "bez_odmow": bez_odmow(repo_id, tagi),
         "polski": polski(repo_id, tagi, karta.get("language")),
         "czatowy": czatowy(repo_id, tagi, config),
         "rodzina": rodzina(repo_id, config),
@@ -989,7 +989,7 @@ def lista_lokalnych(folder_modeli: Path, folder_metadanych: Path | None = None,
             "kwantyzacja_pliku": kwantyzacja_gguf(next(p for p in snapshot.glob("*.gguf")
                                                        if not plik_gguf.projektor_obrazu(p.name)).name) if gguf else None,
             "licencja": ocena_licencji(meta.get("karta", {}).get("license") or licencja_z_readme(readme)),
-            "bez_cenzury": bez_cenzury(repo_id, meta.get("tagi")),
+            "bez_odmow": bez_odmow(repo_id, meta.get("tagi")),
             "polski": polski(repo_id, meta.get("tagi"), meta.get("karta", {}).get("language")),
             "wymaga_kodu": wymaga_kodu(config, meta.get("tagi")),
             "zgoda_na_kod": bool(meta.get("zgoda_na_kod")),

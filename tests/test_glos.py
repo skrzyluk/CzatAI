@@ -102,7 +102,7 @@ def test_wybor_urzadzenia_rozpoznawania():
     """D84: karta zintegrowana (IGPU), a bez niej procesor - nigdy karta osobna (zostaje dla czatu i głosu)."""
     import mowa
     lista = ('available_devices=3\nVulkan:0 "Intel(R) UHD Graphics" [IGPU]\n'
-             'Vulkan:1 "NVIDIA GeForce RTX 3050 Laptop GPU" [GPU]\nCPU:0 "13th Gen Intel(R) Core(TM) i7" [CPU]\n')
+             'Vulkan:1 "NVIDIA GeForce GPU" [GPU]\nCPU:0 "Intel(R) Core(TM) CPU" [CPU]\n')
     assert mowa.karta_z_listy(lista) == 1 and mowa.karta_z_listy(lista, "IGPU") == 0
     assert mowa.nazwa_karty(lista, 0) == "Intel(R) UHD Graphics"
     s = mowa.SerwerRozpoznawania(Path("."), Path("."))
@@ -110,7 +110,7 @@ def test_wybor_urzadzenia_rozpoznawania():
     k = s._konfiguracja(Path("x.exe"), Path("m.gguf"))
     assert (k["backend"], k["device"]) == ("vulkan", 0) and k["models"][0]["family"] == "parakeet_tdt"
     assert s._urzadzenie == "zintegrowana karta (Intel(R) UHD Graphics)"
-    s.lista_urzadzen = lambda exe: 'Vulkan:0 "NVIDIA GeForce RTX 3050 Laptop GPU" [GPU]\n'
+    s.lista_urzadzen = lambda exe: 'Vulkan:0 "NVIDIA GeForce GPU" [GPU]\n'
     k = s._konfiguracja(Path("x.exe"), Path("m.gguf"))
     assert k["backend"] == "cpu" and "device" not in k and s._urzadzenie == "procesor"
 

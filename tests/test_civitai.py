@@ -52,7 +52,7 @@ def test_wyniki_filtry_i_rodzina(api_civitai):
     assert [x["id"] for x in w["wyniki"]] == ["civitai.com/1", "civitai.com/4"]  # wideo i sam pickle ukryte
     a = w["wyniki"][0]
     assert a["rodzina"] == "Stable Diffusion 1.x" and a["rozmiar"] == 2000 << 20  # mniejszy plik (pruned) - jak w grafice z HF
-    assert a["miniatura"] == "https://image.civitai.com/x/abc/width=112/" and a["licencja"]["wolna"] and a["bez_cenzury"]
+    assert a["miniatura"] == "https://image.civitai.com/x/abc/width=112/" and a["licencja"]["wolna"] and a["bez_odmow"]
     assert a["strona"] == "https://civitai.com/models/1" and a["zrodlo"] == "civitai"
     assert w["wyniki"][1]["format"] == "gguf" and not w["wyniki"][1]["nieobslugiwany"]  # „Other”: rodzinę ustali nagłówek
     pelne = civitai.szukaj("", "pobrania", {}, 30, pokaz_nieobslugiwane=True, pokaz_gguf=False, tylko_wolne=True)

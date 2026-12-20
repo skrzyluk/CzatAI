@@ -2,7 +2,7 @@
 
 Plan z 2026-10-30, przed rozpoczęciem prac. Każdy etap zaczyna się pomiarem na tym laptopie (krok 0). Wynik pomiaru i decyzje z sekcji „Do decyzji” trafiają do [rejestru](ANALIZA.md#dodatek-a-rejestr-decyzji) przed pisaniem kodu.
 
-**Sprzęt docelowy:** RTX 3050 Laptop 4 GB, i7-13620H, 16 GB DDR5-5200. Sam FLUX w Q4 z enkoderami zajmuje na dysku około 12 GB, a SDXL około 7 GB. Przy braku miejsca użytkownik sam je zwolni (D50).
+**Sprzęt docelowy:** laptop z kartą NVIDIA 4 GB, procesorem 10-rdzeniowym i 16 GB RAM. Sam FLUX w Q4 z enkoderami zajmuje na dysku około 12 GB, a SDXL około 7 GB. Przy braku miejsca użytkownik sam je zwolni (D50).
 
 ## 1. Cel
 
@@ -39,7 +39,7 @@ Bez nowych zależności. Tylko wyszukiwarka i oceny. Modele bez silnika są wido
 
    **Wynik (2026-10-30, po 8 najpopularniejszych w każdym zadaniu):** liczbę parametrów HF podaje tylko dla około 1/3 modeli: repozytoriów diffusers (SD 1.5: 0,86 B, SDXL: 2,57 B, Wan 2.1 1,3 B: 1,42 B, LTX-Video: 1,92 B) i części modeli transformers. Bez niej są repozytoria GGUF (Qwen-Image, Z-Image, Wan 2.2), pojedyncze pliki ComfyUI (`diffusion-single-file`: FLUX, Wan 2.2, LTX-2.5) i większość TTS. Dla nich ocena musi korzystać z rozmiarów plików (`model_info(files_metadata=True)`, jedno zapytanie na model, z pamięcią podręczną, tak jak kontekst w czacie). Pole `library_name` dobrze wskazuje silnik: `diffusers`, `diffusion-single-file`, `gguf`/`ggml`, `transformers`, `audio.cpp` oraz biblioteki pojedynczych modeli (`coqui`, `chatterbox`, `stable-audio-3`…). Warto obejrzeć audio.cpp (GGUF dla mowy i muzyki, droga podobna do llama.cpp) przy etapach M2 i M3.
 1. **Wybór „Zadanie”** w wyszukiwarce: Czat (domyślnie), Grafika (`text-to-image`, `image-to-image`), Mowa (`text-to-speech`), Muzyka i dźwięki (`text-to-audio`), Wideo (`text-to-video`, `image-to-video`).
-2. **Filtry zależne od zadania** (zmienione w D88: te same filtry dla wszystkich zadań, dopasowane do zadania). Filtry tylko dla czatu (bez cenzury według nazwy, ukryj bazowe, rodzina, kontekst, GGUF) są ukryte przy innych zadaniach. Wspólne zostają: rozmiar, licencja, gated, dopasowanie, sortowanie.
+2. **Filtry zależne od zadania** (zmienione w D88: te same filtry dla wszystkich zadań, dopasowane do zadania). Filtry tylko dla czatu (bez odmów według nazwy, ukryj bazowe, rodzina, kontekst, GGUF) są ukryte przy innych zadaniach. Wspólne zostają: rozmiar, licencja, gated, dopasowanie, sortowanie.
 3. **Ocena dopasowania** dla każdego typu: rozmiar wag plus narzut (enkodery tekstu, VAE, bufory). Współczynniki są wstępne i poprawiane po kroku 0 kolejnych etapów.
 4. **„Polecane dla tego komputera”**, czyli odpowiedź na pytanie o *najlepsze* modele. HF nie ma oceny jakości, a sama popularność nie mówi, czy model zadziała na 4 GB. Dlatego krótka lista modeli sprawdzonych pomiarem w krokach 0 jest zapisana w aplikacji (plik JSON, jak manifest llama.cpp) i pokazywana nad wynikami. Lista rośnie z każdym etapem.
 5. **Testy:** zapytania do HF z atrapą (tagi zadań), oceny dopasowania, ukrywanie filtrów w interfejsie.
@@ -54,7 +54,7 @@ Bez nowych zależności. Tylko wyszukiwarka i oceny. Modele bez silnika są wido
 
    Mierzone: czas na obraz 512 i 1024 px, szczyt VRAM i RAM, jakość przy kwantyzacji Q4/Q8.
 
-   **Wynik (2026-11-06, RTX 3050 4 GB, RAM 16 GB, sd.cpp master-1052-f5df5f8):** z modelem trzymanym w pamięci (`sd-server`) kolejne obrazy: sd.cpp CUDA 12 – SD 1.5 512 px (20 kroków) 6,6 s, SDXL-Turbo 3,8 s (512) / 11,1 s (1024), FLUX.1-schnell Q4_0 6,1 s / 24,6 s; pierwszy obraz po starcie 9–44 s (wczytanie wag na kartę). sd.cpp Vulkan 1,2–3× wolniej (SDXL-Turbo 10,4 s, FLUX 9,1 s przy 512 px); FLUX na Vulkanie działa tylko z T5 na procesorze, a auto-fit potrafi położyć wagi na Intel UHD („device lost”). diffusers: SD 1.5 4,7 s (wczytanie 11 s), SDXL-Turbo 18 s / 72 s (PyTorch przelewa pamięć karty do RAM), FLUX ok. 6 min na obraz i segfault. Pamięć sd.cpp: 2,1–3,1 GB karty, 3,3–7,3 GB RAM. Kwantyzacja przy wczytaniu (`--type q4_0`) wydłuża czas 2×, więc modele trzeba pobierać jako gotowe GGUF; jakość q4/q8 bez widocznej różnicy. Decyzja: D86.
+   **Wynik (2026-11-06, karta 4 GB, RAM 16 GB, sd.cpp master-1052-f5df5f8):** z modelem trzymanym w pamięci (`sd-server`) kolejne obrazy: sd.cpp CUDA 12 – SD 1.5 512 px (20 kroków) 6,6 s, SDXL-Turbo 3,8 s (512) / 11,1 s (1024), FLUX.1-schnell Q4_0 6,1 s / 24,6 s; pierwszy obraz po starcie 9–44 s (wczytanie wag na kartę). sd.cpp Vulkan 1,2–3× wolniej (SDXL-Turbo 10,4 s, FLUX 9,1 s przy 512 px); FLUX na Vulkanie działa tylko z T5 na procesorze, a auto-fit potrafi położyć wagi na Intel UHD („device lost”). diffusers: SD 1.5 4,7 s (wczytanie 11 s), SDXL-Turbo 18 s / 72 s (PyTorch przelewa pamięć karty do RAM), FLUX ok. 6 min na obraz i segfault. Pamięć sd.cpp: 2,1–3,1 GB karty, 3,3–7,3 GB RAM. Kwantyzacja przy wczytaniu (`--type q4_0`) wydłuża czas 2×, więc modele trzeba pobierać jako gotowe GGUF; jakość q4/q8 bez widocznej różnicy. Decyzja: D86.
 1. **Silnik grafiki** w osobnym procesie, korzystający z elementów wspólnych (p. 3): kolejka, postęp, Anuluj, zwolnienie karty.
 2. **Instalacja modeli graficznych:** wzorce plików dla diffusers, pojedynczego checkpointu i GGUF. Brakujące komponenty (VAE, enkodery tekstu FLUX) dobierane automatycznie, z informacją o łącznym rozmiarze przed pobraniem.
 3. **Interfejs w zakładce „Studio” (D48):** pole opisu, opis negatywny, rozmiar, liczba kroków, ziarno, liczba obrazów. Wynik w galerii z przyciskami Zapisz, Powtórz z innym ziarnem i Użyj jako wejście (image-to-image).
@@ -71,7 +71,7 @@ Bez nowych zależności. Tylko wyszukiwarka i oceny. Modele bez silnika są wido
 
 0. **Pomiar (2026-10-30):** Chatterbox Q8 w audio.cpp v0.9.3 (sumy SHA-256 zgodne z wydaniem), głos z próbki Pipera „bass”.
    - **Karta (Vulkan):** po wczytaniu modelu około 3,2–3,9 s na zdanie, RTF 0,82–0,87, czyli szybciej niż czas mówienia. Pierwsze uruchomienie z przygotowaniem modelu: 27 s. Szczyt VRAM **2,7–2,8 GB** (`mem_saver` nie pomaga). Trzeba wskazać kartę NVIDIA (`--device 1`), bo urządzenie 0 to zintegrowany Intel i wtedy brakuje pamięci.
-   - **Procesor:** zwykła wersja CPU kończy się błędem „Illegal instruction” (instrukcje, których i7-13620H nie ma). Wersja `cpu-portable` działa, ale **RTF 30** (około 105 s na zdanie), więc odpada. Głos musi działać na karcie.
+   - **Procesor:** zwykła wersja CPU kończy się błędem „Illegal instruction” (instrukcje, których procesor testowy nie ma). Wersja `cpu-portable` działa, ale **RTF 30** (około 105 s na zdanie), więc odpada. Głos musi działać na karcie.
    - **Zrozumiałość (Whisper turbo):** wszystkie próbki odczytane poprawnie, z jednym błędem przy `exaggeration=0.8` („no błagam” → „nabłagam”).
    - **Czat na procesorze** (Bielik 7B Q4_K_M, `-ngl 0`, wariant `cpu` w `narzedzia/pomiar.py`): **8,6 tok/s** przy 512 tokenach, **6,5 tok/s** przy 4096, około 0,3 GB karty. Mowa potrzebuje około 4 tok/s, więc czat nadąża.
    - **Wniosek dla 4 GB:** głos (2,8 GB) + Whisper turbo (1,2 GB) się nie mieszczą. Do zmierzenia: Whisper small/medium na karcie obok głosu, a czat w trybie rozmowy głosowej na procesorze.

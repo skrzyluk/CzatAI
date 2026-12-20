@@ -1,7 +1,7 @@
 """Czytanie odpowiedzi (D55, D103): wybrany model mowy (Chatterbox, Supertonic, Audio8) w zarządzanym procesie
 audiocpp_server (audio.cpp, GGUF). Opis modeli i pomiary: glos.MODELE_MOWY.
 
-Pomiar 2026-10-30 (RTX 3050 4 GB): po rozgrzaniu około 4,5 s na zdanie (szybciej niż czas mówienia),
+Pomiar 2026-10-30 (karta 4 GB): po rozgrzaniu około 4,5 s na zdanie (szybciej niż czas mówienia),
 2,7–2,8 GB pamięci karty; na procesorze około 30× wolniej niż czas mówienia, więc tylko karta.
 
 Bezpieczeństwo jak przy llama-server (D39): przypięta, zweryfikowana binarka; tylko 127.0.0.1 na losowym

@@ -170,7 +170,7 @@ def test_szablon_ze_znacznikiem_generation():
 
 
 def test_log_llama_liczba_warstw_na_karcie():
-    """6.2.3: linia z logu llama-server b11960 przy -lv 4 (pomiar 2026-11-02, Bielik 7B Q4_K_M, RTX 3050 4 GB)."""
+    """6.2.3: linia z logu llama-server b11960 przy -lv 4 (pomiar 2026-11-02, Bielik 7B Q4_K_M, karta 4 GB)."""
     from backend_llamacpp import BackendLlamaCpp
     b = BackendLlamaCpp()
     log = ["\x1b[34m0.01.185.204\x1b[0m \x1b[32mI \x1b[0mload_tensors: offloading 24 repeating layers to GPU",

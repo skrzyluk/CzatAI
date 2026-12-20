@@ -94,9 +94,9 @@ def test_filtry_czatu_dla_zadan(monkeypatch):
     ids = lambda **k: [w["id"] for w in zadania.szukaj(api, "grafika", sprzet=s, **k)["wyniki"]]  # noqa: E731
     assert ids() == ["a/flux-uncensored-gguf", "b/sdxl-pl", "d/duzy"]  # bez nieobsługiwanych formatów
     assert "c/kokoro-pth" in ids(pokaz_bez_safetensors=True)
-    assert ids(tylko_bez_cenzury=True) == ["a/flux-uncensored-gguf"]
+    assert ids(tylko_bez_odmow=True) == ["a/flux-uncensored-gguf"]
     import modele
-    assert {q for q, _ in api.zapytania[-len(modele.SLOWA_BEZ_CENZURY):]} == set(modele.SLOWA_BEZ_CENZURY)  # słowo na zapytanie
+    assert {q for q, _ in api.zapytania[-len(modele.SLOWA_BEZ_ODMOW):]} == set(modele.SLOWA_BEZ_ODMOW)  # słowo na zapytanie
     assert ids(tylko_polski=True) == ["b/sdxl-pl"]
     assert ids(pokaz_gguf=False) == ["b/sdxl-pl", "d/duzy"]
     assert ids(tylko_skwantowane=True) == ["a/flux-uncensored-gguf"]

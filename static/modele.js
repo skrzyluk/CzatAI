@@ -9,7 +9,7 @@ const em = {
   tabela: $("tabela-modeli"), tabelaRamka: $("tabela-ramka"), brak: $("brak-modeli"),
   zajete: $("zajete"), wolne: $("wolne"), liczba: $("liczba-modeli"), sprawdzono: $("aktualizacje-sprawdzono"), folder: $("otworz-folder"),
   form: $("form-szukaj"), fraza: $("fraza"), sortuj: $("sortuj"), rozmiar: $("rozmiar"),
-  fBezCenzury: $("f-bez-cenzury"), fPolski: $("f-polski"), fWolne: $("f-wolne"), fGated: $("f-gated"), fBezSafetensors: $("f-bez-safetensors"), fGguf: $("f-gguf"), fSkwantowane: $("f-skwantowane"),
+  fBezOdmow: $("f-bez-odmow"), fPolski: $("f-polski"), fWolne: $("f-wolne"), fGated: $("f-gated"), fBezSafetensors: $("f-bez-safetensors"), fGguf: $("f-gguf"), fSkwantowane: $("f-skwantowane"),
   fUkryjBazowe: $("f-ukryj-bazowe"), fDopasowanie: $("f-dopasowanie"), fRodzina: $("f-rodzina"), fKontekst: $("f-kontekst"),
   status: $("status-szukania"), wyniki: $("wyniki"), wiecej: $("pokaz-wiecej"),
   instalacja: $("pasek-instalacji"), instTytul: $("instalacja-tytul"), instOpis: $("instalacja-opis"),
@@ -142,7 +142,7 @@ function plakietkiModelu(m, { dopasowanie = true } = {}) {
   if (m.zrodlo === "civitai") lista.push(plakietka("p-neutralna", "Civitai", "", "Model z Civitai – rodzaj modelu aplikacja sprawdzi w nagłówku pliku przed instalacją (D93)"));
   if (m.wymaga_logowania) lista.push(plakietka("p-uwaga", "wymaga logowania", IK.uwaga, "Autor udostępnia ten model tylko zalogowanym – dodaj klucz API Civitai w Ustawieniach"));
   if (dopasowanie && m.dopasowanie) lista.push(plakietkaDopasowania(m.dopasowanie));
-  if (m.bez_cenzury) lista.push(plakietka("p-bez-cenzury", "bez odmów", IK.klodka));
+  if (m.bez_odmow) lista.push(plakietka("p-bez-odmow", "bez odmów", IK.klodka));
   if (m.polski) lista.push(plakietkaPolski());
   if (m.licencja) lista.push(plakietkaLicencji(m.licencja));
   if (autor && !m.autor_ocena.podobny_do) lista.push(autor);
@@ -433,7 +433,7 @@ function renderujTabele() {
     kol.append(wezel("span", "nazwa-modelu", m.id.split("/").pop()));
     const pod = wezel("span", "pod-nazwa");
     pod.append(wezel("span", "autor", m.id.split("/")[0]));
-    if (m.bez_cenzury) pod.append(plakietka("p-bez-cenzury", "bez odmów", IK.klodka));
+    if (m.bez_odmow) pod.append(plakietka("p-bez-odmow", "bez odmów", IK.klodka));
     if (m.polski) pod.append(plakietkaPolski());
     if (m.format === "gguf") pod.append(plakietka("p-neutralna", `GGUF ${m.kwantyzacja_pliku || ""}`.trim(), "",
       "Format GGUF – uruchamia go silnik llama.cpp (Ustawienia → Silnik GGUF)"));
@@ -596,7 +596,7 @@ function zmienZrodlo() {
 
 // filtry bez znaczenia dla zadania albo źródła - widoczne, ale wyszarzone (D88, D93)
 const TYLKO_CZAT = ["f-ukryj-bazowe", "f-kontekst"];
-const NIE_CIVITAI = ["f-bez-cenzury", "f-polski", "f-gated", "rozmiar"];  // Civitai: wszystkie treści, bez liczby parametrów
+const NIE_CIVITAI = ["f-bez-odmow", "f-polski", "f-gated", "rozmiar"];  // Civitai: wszystkie treści, bez liczby parametrów
 function ustawFiltry() {
   const czat = zadanie() === "czat", civ = zrodlo() === "civitai";
   for (const id of [...TYLKO_CZAT, ...NIE_CIVITAI]) {
@@ -687,7 +687,7 @@ async function szukajModeli(dolacz = false) {
     q: em.fraza.value.trim(),
     sort: em.sortuj.value,
     max_param: em.rozmiar.value,
-    bez_cenzury: em.fBezCenzury.checked,
+    bez_odmow: em.fBezOdmow.checked,
     polski: em.fPolski.checked,
     wolne: em.fWolne.checked,
     gated: em.fGated.checked,
@@ -924,7 +924,7 @@ function oznaczZainstalowany(id, zainstalowany) {
 }
 
 em.form.addEventListener("submit", (e) => { e.preventDefault(); szukajModeli(); });
-for (const f of [em.sortuj, em.rozmiar, em.fBezCenzury, em.fPolski, em.fWolne, em.fGated, em.fBezSafetensors, em.fGguf, em.fSkwantowane,
+for (const f of [em.sortuj, em.rozmiar, em.fBezOdmow, em.fPolski, em.fWolne, em.fGated, em.fBezSafetensors, em.fGguf, em.fSkwantowane,
   em.fUkryjBazowe, em.fDopasowanie, em.fRodzina, em.fKontekst]) {
   f.addEventListener("change", () => szukajModeli());
 }
@@ -1147,7 +1147,7 @@ function renderujWiecej(d, lokalny) {
   const najlepszy = najlepszaPamiec(d.pamiec, t.format === "gguf");
   const zZadania = !lokalny && stanModeli.wyniki.find((x) => x.id === d.id && x.zadanie);  // M0: grafika, mowa...
   em.oknoPlakietki.replaceChildren(...plakietkiModelu(zZadania ? zZadania : {
-    dopasowanie: najlepszy?.ocena, bez_cenzury: d.bez_cenzury, polski: d.polski, licencja: t.licencja,
+    dopasowanie: najlepszy?.ocena, bez_odmow: d.bez_odmow, polski: d.polski, licencja: t.licencja,
     gated: d.gated, wymaga_kodu: d.wymaga_kodu, autor_ocena: d.bezpieczenstwo.autor,
     czatowy: d.czatowy, nieobslugiwany: d.nieobslugiwany, format: t.format,
     kwantyzacja_pliku: t.plik_gguf && (t.plik_gguf.match(/(IQ\d_[A-Z]+|Q\d_K_(?:XL|[SML])|Q\d_K|Q\d_[01]|BF16|F16)/i) || [])[1],

@@ -1,10 +1,10 @@
 {
-  "_opis": "Modele sprawdzone pomiarem na komputerze z RTX 3050 4 GB (plan multimediów, kroki 0 etapów). Lista rośnie z każdym etapem. Ocena (karta / procesor / za duży) liczona przy każdym wyszukiwaniu z profilu sprzętu (D90). Muzyka: karta_gb - pamięć karty do pracy na karcie, ram_gb - RAM do pracy na procesorze, rtf - czas generowania / długość utworu z pomiaru.",
+  "_opis": "Modele sprawdzone pomiarem na komputerze z kartą 4 GB (plan multimediów, kroki 0 etapów). Lista rośnie z każdym etapem. Ocena (karta / procesor / za duży) liczona przy każdym wyszukiwaniu z profilu sprzętu (D90). Muzyka: karta_gb - pamięć karty do pracy na karcie, ram_gb - RAM do pracy na procesorze, rtf - czas generowania / długość utworu z pomiaru.",
   "muzyka": [
     {
       "id": "ace-step-1.5-turbo",
       "nazwa": "ACE-Step 1.5 turbo Q8",
-      "opis": "Piosenki z wokalem w ponad 50 językach, także po polsku, albo utwory instrumentalne. Na karcie 4 GB się nie mieści - pracuje na procesorze: 30 s utworu w ok. 2 min (pomiar na i7-13620H).",
+      "opis": "Piosenki z wokalem w ponad 50 językach, także po polsku, albo utwory instrumentalne. Na karcie 4 GB się nie mieści - pracuje na procesorze: 30 s utworu w ok. 2 min (pomiar na procesorze 10-rdzeniowym).",
       "repo": "audio-cpp/audio.cpp-gguf",
       "plik": "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf",
       "rodzina": "ace_step",
@@ -28,7 +28,7 @@
     {
       "id": "stable-audio-3-small-music",
       "nazwa": "Stable Audio 3 Small Music Q8",
-      "opis": "Muzyka instrumentalna z opisu stylu i tempa, bez wokalu. Na karcie bardzo szybko: 30 s utworu w 8,5 s, kolejne utwory w 1-2 s (pomiar na RTX 3050 4 GB).",
+      "opis": "Muzyka instrumentalna z opisu stylu i tempa, bez wokalu. Na karcie bardzo szybko: 30 s utworu w 8,5 s, kolejne utwory w 1-2 s (pomiar na karcie 4 GB).",
       "repo": "audio-cpp/audio.cpp-gguf",
       "plik": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
       "rodzina": "stable_audio",
@@ -90,7 +90,7 @@
     {
       "id": "yue2-3b",
       "nazwa": "YuE2 3B Q4",
-      "opis": "Piosenki z tekstem i opisem stylu (głównie po angielsku; długość to górna granica). Pomiar D90 poza aplikacją: 60 s piosenki w ok. 51 s na RTX 3050 4 GB.",
+      "opis": "Piosenki z tekstem i opisem stylu (głównie po angielsku; długość to górna granica). Pomiar D90 poza aplikacją: 60 s piosenki w ok. 51 s na karcie 4 GB.",
       "repo": "audio-cpp/Yue2-3B-GGUF",
       "plik": "yue2-3b-q4_0.gguf",
       "pliki": [

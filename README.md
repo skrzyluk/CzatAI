@@ -11,7 +11,6 @@ Lokalny czat z modelami językowymi o otwartych wagach, pobieranymi z Hugging Fa
 | [docs/DOKUMENTACJA_TECHNICZNA.md](docs/DOKUMENTACJA_TECHNICZNA.md) | architektura, moduły, przepływy, API, dane, bezpieczeństwo, testy, rozwiązywanie problemów |
 | [docs/ANALIZA.md](docs/ANALIZA.md) | cel i zasady, pomiary wydajności, pokrycie specyfikacji, odstępstwa, bezpieczeństwo, ryzyka, **rejestr decyzji D1–D45**, specyfikacja v0.1 |
 | [docs/HISTORIA_I_ROZWOJ.md](docs/HISTORIA_I_ROZWOJ.md) | jak powstawał projekt, ustalenia, stan obecny, **kolejne kroki rozwoju**, dziennik etapów |
-| [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md) | kontekst produktu i system wyglądu (czytane też przez narzędzie projektowe) |
 
 ## Wymagania
 
@@ -65,3 +64,7 @@ Rozmowy, ustawienia i token HF są w `dane/`, a modele w `modele/`. Oba foldery 
 ```
 
 Pełny opis testów, w tym testów interfejsu w jsdom, jest w [dokumentacji technicznej](docs/DOKUMENTACJA_TECHNICZNA.md#10-testy).
+
+## Licencja
+
+MIT – zob. [LICENSE](LICENSE).

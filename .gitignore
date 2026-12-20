@@ -35,7 +35,11 @@ node_modules/
 
 # Lokalne ustawienia, pliki robocze sesji asystenta AI i cache narzędzi
 .claude/
-.impeccable/hook.cache.json
+.impeccable/
+
+# Dokumenty wewnętrzne (tylko lokalnie)
+PRODUCT.md
+DESIGN.md
 
 # System / edytor
 Thumbs.db

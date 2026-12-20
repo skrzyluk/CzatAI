@@ -30,7 +30,7 @@ const czekaj = (ms) => new Promise((r) => setTimeout(r, ms));
   wynik(bezOpisu.length === 0, `pola mają opis dla czytników ekranu (aria-describedby)${bezOpisu.length ? ": brak w " + bezOpisu.length : ""}`);
 
   const grupy = {
-    wyszukiwarka: ["fraza", "sortuj", "rozmiar", "f-bez-cenzury", "f-polski", "f-wolne", "f-ukryj-bazowe", "f-gated",
+    wyszukiwarka: ["fraza", "sortuj", "rozmiar", "f-bez-odmow", "f-polski", "f-wolne", "f-ukryj-bazowe", "f-gated",
       "f-bez-safetensors", "f-skwantowane", "f-dopasowanie", "f-rodzina", "f-kontekst"],
     ustawienia: ["folder-modeli", "nowy-token", "max-kontekst", "domyslny-prompt", "glos-jezyk",
       "glos-tempo", "glos-czytaj-auto", "glos-na-biezaco", "glos-pauza", "glos-ukryj-tekst", "domyslne-temperature", "domyslne-top_p", "domyslne-top_k",
