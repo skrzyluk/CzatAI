@@ -1,5 +1,7 @@
 """Testy API z atrapą silnika (bez ładowania modelu)."""
+import io
 import json
+import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -959,6 +961,13 @@ def test_kopia_zapasowa_pobranie_i_przywrocenie(atrapa, klient, tmp_path, monkey
 def test_przywracanie_kopii_odmowy(atrapa, klient, tmp_path, monkeypatch):
     monkeypatch.setattr(aplikacja, "PLIK_BAZY", tmp_path / "czatai.db")
     assert klient.post("/api/kopia/przywroc", content=b"to nie zip").status_code == 422
+    bufor = io.BytesIO()
+    with zipfile.ZipFile(bufor, "w") as z:
+        z.writestr("czatai.db", b"x")
+    zaszyfrowany = bytearray(bufor.getvalue())
+    zaszyfrowany[6] |= 1  # bit „zaszyfrowany” w nagłówku pliku i w katalogu zipa
+    zaszyfrowany[zaszyfrowany.find(b"PK\x01\x02") + 8] |= 1
+    assert klient.post("/api/kopia/przywroc", content=bytes(zaszyfrowany)).status_code == 422
     assert not list((tmp_path / "kopie").iterdir())
     atrapa.stan = "generuje"
     assert klient.post("/api/kopia/przywroc", content=b"x").status_code == 409

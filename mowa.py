@@ -24,7 +24,6 @@ import llama_serwer
 import platforma
 
 LIMIT_STARTU_S = 180
-VRAM_MOWY = int(2.9 * 1024**3)  # pomiar: szczyt 2,9 GB przy kawałkach po DLUGOSC_KAWALKA znaków
 # Pomiar 2026-10-30: pamięć syntezy rośnie z długością tekstu (99 znaków - 3,5 GB, 223 - brak pamięci na 4 GB,
 # „failed to allocate backend tensors”). Serwer tnie tekst na kawałki: 60 znaków - 2,9 GB, 90 - 3,3 GB.
 DLUGOSC_KAWALKA = 60

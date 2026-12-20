@@ -73,6 +73,14 @@ def test_lory_tylko_zgodne(api_civitai):
     assert api_civitai["zapytania"][-1][1]["types"] == civitai.TYPY_LORA
 
 
+def test_nazwy_plikow_bez_sciezki():
+    """Nazwę pliku nadaje autor modelu; trafia do ścieżki zapisu, więc nie może wyjść poza folder modelu."""
+    zle = ["../x.safetensors", "..\\x.safetensors", "C:x.safetensors", "a/b.safetensors"]
+    wersja = {"files": [plik(n, 100) for n in [*zle, "dobry.safetensors"]]}
+    assert [p["name"] for p in civitai.pliki_modelu(wersja)] == ["dobry.safetensors"]
+    assert [p["name"] for p in civitai.pliki_lory(wersja)] == ["dobry.safetensors"]
+
+
 def test_plan_modelu_i_lory(api_civitai, monkeypatch):
     api_civitai["modele"] = [model(1, "SD 1.5", [plik("a-pruned.safetensors", 2000)]),
                              model(5, "SD 1.5", [plik("styl.safetensors", 100)], typ="LORA")]

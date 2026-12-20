@@ -1855,7 +1855,7 @@ def _przywroc(wgrany: Path, surowa: Path, zabezpieczenie: Path) -> dict:
                 raise HTTPException(413, "Plik kopii jest za duży.")
             with z.open("czatai.db") as zrodlo, surowa.open("wb") as cel:
                 shutil.copyfileobj(zrodlo, cel)
-    except (zipfile.BadZipFile, KeyError):
+    except (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError):  # zip z hasłem, nieznana kompresja
         raise HTTPException(422, ZLA_KOPIA) from None
     _zapisz_kopie(zabezpieczenie)  # pomyłkę da się cofnąć: obecny stan zostaje w dane/kopie
     try:
