@@ -1,8 +1,8 @@
 # CzatAI – dokumentacja techniczna
 
-Stan na: 2026-10-22 (commit `41a6722`) · Pozostałe dokumenty: [analiza](ANALIZA.md) · [historia i rozwój](HISTORIA_I_ROZWOJ.md)
+Stan na: 2026-12-20 (commit `ffcd447`) · Pozostałe dokumenty: [analiza](ANALIZA.md) · [historia i rozwój](HISTORIA_I_ROZWOJ.md)
 
-Ten dokument opisuje, jak aplikacja jest zbudowana i jak z nią pracować: architekturę, moduły, przepływy, API, dane, zabezpieczenia, testy i rozwiązywanie problemów. Numery decyzji (D1–D43, P1–P8) prowadzą do rejestru w [ANALIZA.md](ANALIZA.md#dodatek-a-rejestr-decyzji).
+Ten dokument opisuje, jak aplikacja jest zbudowana i jak z nią pracować: architekturę, moduły, przepływy, API, dane, zabezpieczenia, testy i rozwiązywanie problemów. Numery decyzji (D1–D124, P1–P8) prowadzą do rejestru w [ANALIZA.md](ANALIZA.md#dodatek-a-rejestr-decyzji).
 
 ---
 
